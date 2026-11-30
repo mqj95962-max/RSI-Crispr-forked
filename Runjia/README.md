@@ -16,7 +16,7 @@ the code is explained in [`CODE_MAP.md`](CODE_MAP.md).
 | get the 348 flank columns (family A) for any genome | [Part 2](#part-2-the-family-a-table-for-any-genome) | a genome FASTA | a second per locus, a minute per bacterial genome |
 | rebuild the features and the shipped models from the raw data | [Part 3](#part-3-rebuild-the-features-and-the-models-from-the-raw-data) | step 0.6 and the three raw inputs | about two minutes |
 | reproduce the headline numbers | [Part 4](#part-4-reproduce-the-headline-numbers) | Part 3 | minutes to hours |
-| run the comparisons with crisprHAL 2 and BoostMEC | [Part 5](#part-5-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker | minutes to hours |
+| run the comparisons with crisprHAL 2, BoostMEC and Noshay et al.'s iRF | [Part 5](#part-5-the-comparisons-with-crisprhal-2-and-boostmec) | a TensorFlow environment, Docker, Open MPI | minutes to hours |
 | check that nothing in the repository has drifted | [Part 6](#part-6-check-the-repository) | Part 3 | minutes |
 
 ## Part 0: set up
@@ -102,14 +102,14 @@ the number of cuts, and are flagged when none is left). By default the window is
 | `--window BP` | accept guides cutting within this many bp of the site (default 0) |
 | `--exact` | do not widen the window when nothing cuts inside it; exit 1 |
 | `--top N` | rows of the candidate table (default 5) |
-| `--model tuned\|default` | `models/slicer_tuned.*` (10 MB, the paper's tuned settings) or `models/slicer_default.*` (0.7 MB) |
+| `--model tuned\|default` | `models/slicer_tuned.*` (10 MB, the tuned settings of step 4.5) or `models/slicer_default.*` (0.7 MB) |
 | `--linear` | treat the sequence as linear (default circular, as a bacterial chromosome) |
 | `--keep-repeats` | keep guides whose 20-mer has NGG sites elsewhere |
 | `--out FILE` | write the ranked candidates to a CSV |
 
 With no `RSI09_ROOT` set the tool creates an empty `.slicer_root/` folder beside `sgrna/` (ignored by git) because the package's configuration insists on a project root. It is safe to delete.
 
-**What the score is.** SLICER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site (held-out ρ about 0.73 in the paper); it is not a probability of cutting. Validated for SpCas9 in *E. coli* and one other
+**What the score is.** SLICER's prediction of the *E. coli* screen's cutting score (higher cuts more). It ranks guides within a site (held-out ρ 0.7314 for the best tuned model, gene-grouped folds; `PROGRESS_REPORT.md`, Finding 6); it is not a probability of cutting. Validated for SpCas9 in *E. coli* and one other
 bacterium (*C. rodentium*), not for eukaryotes: the guide rules differ (Appendix A5 of the report). There is no off-target model; `seed_sites` is a coarse count of NGG sites sharing the 12 PAM-proximal nucleotides.
 **What it has been checked for.** Given only the genome and the coordinates of 600 curated guides, the tool reads the same protospacer, PAM and flanks as the training index, builds the same 6,517 columns and gives the same predictions
 (`sgrna.design.check_design`, Part 3.7). Picking by score beats picking at random: in 250 bp windows of the curated library the tuned model's pick sits at the 0.771 percentile of the measured scores (random: 0.5) and is the best guide of its window
@@ -251,7 +251,7 @@ Expected: R² 0.2934 ± 0.0022 and ρ 0.5272 ± 0.0022 (the stored baseline, `re
 ./run_ext.sh sgrna.cohorts.tuned_ablation --design family_a --seeds 41 --folds 1       # about 3 min
 ```
 
-Fold 0 of seed 41 gives ρ 0.5655 for the 20-mer alone and 0.7142 with family A at the default settings, equal to the stored rows (`results/family_a_at_tuned.csv`). Without `--seeds` and `--folds` it runs the 15 folds the paper reports
+Fold 0 of seed 41 gives ρ 0.5655 for the 20-mer alone and 0.7142 with family A at the default settings, equal to the stored rows (`results/family_a_at_tuned.csv`). Without `--seeds` and `--folds` it runs the 15 folds of the one protocol
 (+0.1563 at the default settings, +0.1697 at the tuned ones) and writes `results/family_a_at_tuned_summary.csv`. Run it with all four arms: the summary step needs every arm of the design, and fails after the fits if `--arms` names fewer.
 
 **4.3 The window and the flank.** `./run_ext.sh sgrna.interpret.flank_scale` (seed 41: window width, resolution, displacement), then `--parts resolution --seeds 42 43` and `--parts full --seeds 42 43`, gives the +0.161 and its shape
@@ -290,6 +290,18 @@ The full list of conditions, with the file each writes, is the header of `sgrna/
 **SLICER against BoostMEC.** BoostMEC (Zarate et al. 2022) is run three ways, one `part` at a time (`sgrna/compare/boostmec.py` lists them): its released model in Python (`oracle`, `size`, `inference`, `fit`), its own Docker image run unmodified
 (`inspect`, `check`, `time`, `stages`, `rnafold`, `cohort`), and retrained as its authors trained it (`released`, `search`, `compare`, `report`). The image is `oazarate/boostmec:latest` (amd64; on Apple silicon it runs under emulation) and its
 repository is cloned to `<project>/external_data/BoostMEC/repo`. Running the unmodified pipeline on all 33,567 guides reproduces the stored features and predictions byte for byte.
+
+**SLICER against Noshay et al.'s iRF.** Their program is the C++ iterative random forest named in the Data Availability section of Noshay et al. 2023 (github.com/jailGroup/RangerBasediRF). It includes `mpi.h` unconditionally and runs its iterations only in its MPI branch, so it needs an MPI before it can be built:
+
+```bash
+brew install open-mpi                                                                      # macOS; on Linux install Open MPI with your package manager (not tried)
+git clone https://github.com/jailGroup/RangerBasediRF ../../external_data/RangerBasediRF
+./run_ext.sh sgrna.compare.noshay_replicate --build                                        # compiles it with mpicxx, about 10 s
+./run_ext.sh sgrna.compare.noshay_replicate --run --node-size 5 50                         # about 35 minutes: 1,000 trees, 10 iterations, five folds, at each node size
+```
+
+It runs their program with the command line of their own driver on the same five random folds (seed 41) of the published 13,880-row matrix and writes `results/noshay_original.csv`: mean ρ 0.4819 at node size 50 and 0.4753 at 5 (their paper gives no node size; their driver's default is 5, its example 50).
+Their program exits with signal 6 at the end of every training run, inside `MPI_Finalize` under Open MPI 5, after it has written its forest; the exit code (134) is recorded and the fold is accepted only if the files exist. A refit with the same seed gives identical figures.
 
 **Cost.** `sgrna.cost.latency --parts ...` times scoring a guide (model, featuriser, end to end, per locus); on a quiet machine SLICER's default model scores a guide in tens of microseconds to 1.4 ms depending on the path, and is 0.68 MB.
 
