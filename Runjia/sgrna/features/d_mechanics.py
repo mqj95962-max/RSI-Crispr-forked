@@ -1,4 +1,4 @@
-"""Family D1 -- how hard the target duplex is to open, position by position.
+"""Family D -- how hard the target duplex is to open, position by position.
 
 Cas9 invades double-stranded DNA. Before an R-loop can form the duplex has to
 breathe open next to the PAM, so the *local* stability of the target -- not
@@ -18,6 +18,24 @@ on the same footing.
 
 Parameters: SantaLucia & Hicks, Annu Rev Biophys Biomol Struct 33:415 (2004).
 Units: dH kcal/mol, dS cal/(mol K), dG37 kcal/mol.
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --families d_mechanics                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families d_mechanics   # the same for the 33,567 curated guides
+
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide with no protospacer string, or with
+  an N in it, keeps every column empty. No external data and no cache: the thermodynamic tables are the constants at the top of the file.
+
+Reads:   data/interim/guide_index.csv (protospacer, pam, upstream, downstream)
+Writes:  data/interim/features/d_mechanics.csv (one row per sgRNAID; columns `eng.mech.proto.{dH,dS,dG37,tm}`, `eng.mech.tm.<window>` and `eng.mech.dG.<window>`
+         for the windows 1-5, 6-13 and 14-20, `eng.mech.dG.{seed,distal,seed_minus_distal}`, `eng.mech.slide.*` (five-nt sliding dG37 over protospacer + PAM),
+         `eng.mech.stack.*`, `eng.mech.flank.{up25,dn25,up100,dn100}.{dG37,dG_per_bp}`)
+
+Provides: `duplex_thermo(seq)` returns (dH, dS, dG37) of a matched DNA duplex; `melting_temperature(seq, conc)` returns Tm in degrees C; `stacking_profile(seq)`
+  returns dG37 of each dinucleotide step; `sliding_dg(seq, window)` returns dG37 of every window-nt sub-duplex (default 5);
+  `features_for_guide(proto, pam, upstream, downstream)` returns the `eng.mech.*` values of one guide; `build(index)` returns the family-D DataFrame; `main()`
+  is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations
@@ -26,7 +44,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.mech"
 
@@ -185,16 +202,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
             )
         rows.append(rec)
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "d_mechanics")
-    print(f"d_mechanics: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

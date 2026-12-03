@@ -25,6 +25,41 @@ The scan encodes each chromosome as 2-bit codes and tests every 20-mer against t
 genome takes minutes rather than a Python loop over 4e8 positions.
 
 Report section: Part 2.
+
+Run:
+    ./run_ext.sh sgrna.compare.human_shape --locate                   # decode and locate the guides on hg38 (minutes; cached); add --stage N to go on into a stage
+    ./run_ext.sh sgrna.compare.human_shape --stage 1                  # random folds; stages 2, 3, 5, 6 the same way
+    ./run_ext.sh sgrna.compare.human_shape --stage 4 --grouped        # locus-grouped folds
+    ./run_ext.sh sgrna.compare.human_shape --stage 7 --twin           # twin-grouped folds
+    ./run_ext.sh sgrna.compare.human_shape --stage 5 --nfeat 600      # a different selector budget
+
+Flags:
+    --stage N           which set of arms to cross-validate (an integer; required unless `--locate` is given; each arm is 5 folds x 3 seeds with the frozen
+                        champion; arms already in the result file are skipped). In the arm names, `A` is family A, `mc`, `xrc` and `md` are the DNA-shape and
+                        3D-path blocks computed from the three pentamer-table sources of `sgrna.features.geom`, `comp` and `dcomp` are base and dinucleotide
+                        composition in the same windows as the shape means, and `[block-shuffled]` and `[arm-shuffled]` are the shuffled-flank controls:
+        1   h_base; h_base+A; h_base+A+mc, h_base+A+xrc, h_base+A+md (shape on top of A); h_base+A+mc+xrc+md
+        2   h_base+comp, h_base+dcomp, h_base+A+comp, h_base+A+dcomp (composition references); h_base+mc, h_base+xrc, h_base+md (shape without A)
+        3   h_base+A+mc[block-shuffled], h_base+A+mc[arm-shuffled]
+        4   h_base; h_base+A; h_base+A+mc; h_base+A+dcomp; h_base+A+comp; the two shuffled-mc controls (the compact set; meant for `--grouped`)
+        5   h_base+A; h_base+A+mc; h_base+A+dcomp; h_base+A+comp (the same arms without the base-only arm and the shuffles; meant for `--nfeat`)
+        6   h_base+noise861, h_base+A+noise861: 861 random N(0,1) columns in place of the shape blocks, the junk-column control
+        7   h_base; h_base+A; h_base+A+mc (meant for `--twin`)
+        any other number runs no arm
+    --locate            decode the protospacers of the human matrix from its electron-count columns and find each on hg38 (one NGG-flanked copy), cutting 1,000
+                        nt each side; cached, so a second call only reads the file and prints the audit counts; stops there unless `--stage` is also given
+    --grouped           use locus-grouped folds instead of random folds (guides on one chromosome are chained into one group while each lies within 10,000 nt of
+                        the previous one); writes human_shape_ablation_locus.csv
+    --twin              use folds that keep identical protospacers together; writes human_shape_ablation_twin.csv (takes precedence over `--grouped` when both
+                        are given)
+    --nfeat N           the column budget of the in-fold selector (default none, which is the project's 300); the result file gets the suffix `_n<N>`
+
+Reads:   data/raw/human_feature_matrix.csv (the guides, labels and electron-count columns); external_data/hg38/hg38.fa.gz (`--locate`); the caches listed under
+         Writes, which later calls reuse
+Writes:  results/human_shape_ablation.csv (random folds), human_shape_ablation_locus.csv (`--grouped`), human_shape_ablation_twin.csv (`--twin`), each with
+         `_n<N>` before .csv under `--nfeat`; one row per arm with its mean and standard deviation of Spearman and the per-fold values; the fold checkpoints
+         `folds_hshp*_<arm>.csv` in the main project's results/ (`config.RESULTS`); caches in data/interim/post_freeze/human/ (decoded.csv, located.csv,
+         locate_audit.json, X_base.npy, base_names.json, a_flank.csv) and data/interim/post_freeze/shape_human/ (the shape and composition arrays)
 """
 from __future__ import annotations
 
@@ -39,9 +74,9 @@ import pandas as pd
 from sgrna import config
 from sgrna.build import featurise, genome
 from sgrna.features import a_flank
-from sgrna.harness.run_ablation import cross_validate
 
 from ..features import geom
+from ..harness.folds import append_arms, run_arm as _run_arm
 from ..common import EXTERNAL, INTERIM, OUT
 
 
@@ -265,27 +300,14 @@ class HumanCohort:
 
 def run_arm(co: HumanCohort, label: str, parts: list, seeds=SEEDS, grouped=False, n_features=None):
     # grouped: False (random folds) | True or 'locus' (locus clusters) | 'twin' (identical protospacers together)
-    Xs, names, fams = [co.X], list(co.names), ["base"] * len(co.names)
-    for arr, nm, fam in parts:
-        Xs.append(arr); names += nm; fams += [fam] * len(nm)
-    X = np.hstack(Xs)
     kind = "locus" if grouped is True else grouped
     tag = f"hshp{'g' if kind == 'locus' else ('t' if kind == 'twin' else '')}{'_n' + str(n_features) if n_features else ''}_{label}"
-    res = cross_validate(X, co.y, names, fams, n_features=n_features or config.N_FEATURES, seeds=list(seeds),
-                         n_splits=config.N_SPLITS, verbose=False, groups={'locus': co.locus, 'twin': co.twin}.get(kind), tag=tag,
-                         experiment=label)
-    folds = pd.read_csv(config.RESULTS / f"folds_{tag}.csv")
-    folds = folds[folds.experiment == label].sort_values(["seed", "fold"])
-    return dict(arm=label, n=len(co.y), n_cols=X.shape[1], n_ext=sum(a.shape[1] for a, _, _ in parts),
-                spearman=res["summary"]["spearman"]["mean"], spearman_sd=res["summary"]["spearman"]["sd"],
-                r2=res["summary"]["r2"]["mean"], n_selected_ext=float(folds.n_engineered_selected.mean()),
-                fold_rho=";".join(f"{v:.5f}" for v in folds.spearman))
+    return _run_arm(co.X, co.y, co.names, parts, label, tag, groups={'locus': co.locus, 'twin': co.twin}.get(kind), seeds=seeds, n_features=n_features,
+                         lead=dict(n=len(co.y)))
 
 
 def append(row, path=OUTCSV):
-    df = pd.read_csv(path) if path.exists() else pd.DataFrame()
-    df = pd.concat([df[df.arm != row["arm"]], pd.DataFrame([row])], ignore_index=True) if len(df) else pd.DataFrame([row])
-    df.to_csv(path, index=False)
+    append_arms(row, path)
 
 
 def main(argv=None):

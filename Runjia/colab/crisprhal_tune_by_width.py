@@ -28,7 +28,7 @@
 #     narrow claim can be widened to the architecture as searched here.
 #   * If re-tuning closes the gap, Finding 2 keeps only the published-
 #     configuration version of the claim -- which is all it currently asserts --
-#     and SLICER's +0.065 at +-1,000 nt must be requoted against the tuned arm.
+#     and FACER's +0.065 at +-1,000 nt must be requoted against the tuned arm.
 #   * Either way the 378 nt arm must reproduce ~0.68 at batch 256, or the
 #     harness is wrong and nothing else here can be trusted.
 #
@@ -65,6 +65,8 @@ if not os.path.exists("/content/crisprhal_widewindow_input.csv.gz"):
     _up = files.upload()                                     # choose crisprhal_widewindow_input.csv.gz
     os.replace(next(iter(_up)), "/content/crisprhal_widewindow_input.csv.gz")
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -165,7 +167,11 @@ def fit_score(cfg, length, tr_seq, tr_y, va_seq, va_y):
     # so patch the registry before constructing.
     hal_models.modelVersionInputLength[MODEL][0] = length
     kw = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
-    m = models(MODEL, summary=False, **kw)
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False, **kw)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     # Their __init__ swallows build errors into a print and leaves self.model
     # unset, and their train() returns None identically on success and failure.
     # Both have already cost this project a scored run of an untrained network,
@@ -242,7 +248,7 @@ if len(f):
                         values="spearman").round(4).to_string())
     print("\nreference, published config at batch 256, fold 1: "
           "378 nt 0.6799 / 1,023 nt 0.6602 / 2,023 nt 0.6299")
-    print("SLICER on the same fold: 0.6568 at their span, 0.6944 at +-1,000 nt")
+    print("FACER on the same fold: 0.6568 at their span, 0.6944 at +-1,000 nt")
 
 try:                                                         # bring it home
     from google.colab import files

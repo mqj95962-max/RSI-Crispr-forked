@@ -24,6 +24,24 @@ calls their functions with their published parameter pickle. The only change
 is that `get_rnafold_eng` is redirected from a per-sequence `RNAfold`
 subprocess to the ViennaRNA Python API, which is the same calculation several
 thousand times faster.
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --families b_energy                    # builds this family for the 13,880 published guides (needs ViennaRNA's `RNA` module and the crisproff clone)
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families b_energy   # the same for the 33,567 curated guides
+
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide whose protospacer or PAM is missing,
+  or whose protospacer contains an N, gets no energies; a guide on which the pipeline raises is also left empty (the error is swallowed and its column dropped),
+  so `sgrna.build.build_features` refuses a block with no populated column.
+
+Reads:   data/interim/guide_index.csv (protospacer, pam); external_data/crisproff/CRISPRspec_CRISPRoff_pipeline.py and external_data/crisproff/energy_dics.pkl
+         (the authors' code and parameters)
+Writes:  data/interim/features/b_energy.csv (one row per sgRNAID; columns `eng.dg.hybridisation`, `hybridisation_weighted`, `dna_opening`, `guide_selffold`,
+         `binding`, `hyb_dG`, `hyb_offset`, `hyb_abs_offset`, `hyb_in_window`, `opening_over_hyb`)
+
+Provides: `energies_for_target(target_23)` returns the five energy terms (dict of `eng.dg.*` values) for one 23 nt protospacer+PAM; `build(index)` returns the
+  family-B DataFrame (the five terms plus the offsets from the middle of the efficient window, the in-window indicator and the opening-to-hybridisation ratio);
+  `main()` is the bare command. Called through `REGISTRY` by `sgrna.build.build_features` and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations
@@ -36,7 +54,6 @@ import numpy as np
 import pandas as pd
 
 from .. import config
-from ..io_utils import save_block
 
 PREFIX = "eng.dg"
 
@@ -148,16 +165,3 @@ def build(index: pd.DataFrame) -> pd.DataFrame:
         denom = out[f"{PREFIX}.hybridisation"].replace(0, np.nan)
         out[f"{PREFIX}.opening_over_hyb"] = out[f"{PREFIX}.dna_opening"] / denom
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "b_energy")
-    print(f"b_energy: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-
-
-if __name__ == "__main__":
-    main()

@@ -6,7 +6,7 @@
 # their 2,023 nt windows and labels, and a column `gene_fold` (0 to 4) that puts every gene, and every guide outside a gene's 100 kb block, in one fold).
 #
 # WHY. The head-to-head of the report is on crisprHAL 2's own random splits. A random split lets a model that reads 378 nt of context recognise the locus of a held-out
-# guide from its neighbours in training. These folds are the ones SLICER's gene-grouped numbers use (seed 41), so the comparison carries no locus leakage for either model.
+# guide from its neighbours in training. These folds are the ones FACER's gene-grouped numbers use (seed 41), so the comparison carries no locus leakage for either model.
 # The model is crisprHAL 2's WT-SpCas9 network with its PUBLISHED configuration (48 epochs; nothing re-tuned), input = the 378 nt of its own context
 # (189 nt upstream, the 20-nt guide and PAM, 166 nt downstream), at its PUBLISHED batch size of 1,024. (A first run of this file used batch 256, the batch of the 2,023 nt width
 # experiment, where cuDNN cannot allocate the GRU workspace at 1,024; at 378 nt it can, and 256 cost crisprHAL 2 0.016 on random-row folds, 0.681 against 0.697, so that run
@@ -16,7 +16,7 @@
 #   python -m sgrna.compare.vs_crisprhal --condition gene-assemble
 # If the session runs out of compute units first, paste the printed lines back: each fold prints its rho when it finishes and the csv is rewritten after every fold.
 # ============================================================================
-import os, subprocess, sys, time
+import contextlib, io, os, subprocess, sys, time
 
 BATCH, SEED, HALF, CORE = 1024, 41, 1000, 23
 UP, DOWN = 189, 166
@@ -61,7 +61,11 @@ rows = []
 for k in range(5):
     tr, va = np.where(fold != k)[0], np.where(fold == k)[0]
     tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(SEED)
-    m = models(MODEL, summary=False)
+    said = io.StringIO()    # crisprHAL's constructor prints a banner and blank lines per fit: keep what it says only if it holds an error
+    with contextlib.redirect_stdout(said):
+        m = models(MODEL, summary=False)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
     if getattr(m, "model", None) is None or m.model.input_shape[1] != UP + CORE + DOWN:
         raise RuntimeError("did not build at 378 nt")
     X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")

@@ -10,6 +10,28 @@ between the markers and are never touched.
     ./run_ext.sh sgrna.paper.code_map --check    # exit 1 if a module is missing from the map (the audit runs this)
 
 Report section: Part 4.
+
+Run:
+    ./run_ext.sh sgrna.paper.code_map            # rewrite the generated part of CODE_MAP.md and the whole of results/INDEX.md
+    ./run_ext.sh sgrna.paper.code_map --check    # write nothing; print how many modules are on disk and which are missing from CODE_MAP.md, exit 1 if any is
+
+Flags:
+    --check    do not write: only compare the modules on disk with the rows of CODE_MAP.md and exit 1 if a module has no row (the audit's use); the tables are
+               still computed, so it needs git and PROGRESS_REPORT.md
+
+Reads:   CODE_MAP.md (its markers, and the rows that `--check` looks for); the source of every module under `sgrna/` (its docstring, its string literals that
+         name a file of `results/`, its line count) and the `__init__.py` of `sgrna/tuning/` and `sgrna/paper/` (their blurbs); `git ls-files results` and
+         `git log` (it must run inside the repository);
+         PROGRESS_REPORT.md (the section that cites each module or file), results/RESULTS.md, EXTENSION_LOG.md, README.md,
+         and the hand-written part of CODE_MAP.md (to give each result file its role), sgrna/paper/verify_numbers.py (to find the audited files), the first line of every tracked
+         `results/*.csv`, the main project's results/ (the list of files the fork lacks)
+Writes:  CODE_MAP.md (only the text between its `<!-- generated:begin -->` and `<!-- generated:end -->` markers; the hand-written parts are untouched);
+         results/INDEX.md (the whole file)
+
+Provides: `rows()` returns the per-package table rows (module, lines, first sentence of its docstring, result files it names, report section); `render(data)`
+  returns the generated part of CODE_MAP.md; `results_index(data)` returns the text of results/INDEX.md; `by_section(data)`, `untracked_summaries()`, `moved()`
+  return the other generated tables; `PACKAGES` lists the package folders and their blurbs (the audit checks that it matches the folders on disk);
+  `TEAMMATE_RESULTS` lists the file-name prefixes of teammates' results that the index skips; `main(argv=None)` is the command above.
 """
 from __future__ import annotations
 
@@ -29,7 +51,7 @@ BEGIN, END = "<!-- generated:begin -->", "<!-- generated:end -->"
 PACKAGES = [
     ("", "Three single files at the root of the package, not folders: `config.py` (project paths and shared constants), `io_utils.py` (reading the base matrix and writing feature blocks) and `common.py` (output folders and the resolver for results this repository does not track). Nearly every other module imports them."),
     ("build", "Decode the published matrix, locate every guide on the genome, rebuild features for guides outside it, and the array featurisers that score a guide in tens of microseconds."),
-    ("features", "The eleven feature families A-J (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it."),
+    ("features", "The eleven feature families A-K (family A, the flanking-DNA composition, is the one that matters) and the shape / 3D descriptors that Appendix B4 tested against it."),
     ("harness", "The leakage-safe cross-validation harness every experiment runs through, plus the notebook front end."),
     ("tuning", None),
     ("cohorts", "Ablations on the curated cohort and the arguments about what its numbers mean (ceilings, inflation, label noise), including the shape ablations of Appendix B4."),
@@ -37,7 +59,7 @@ PACKAGES = [
     ("interpret", "What the model uses and what the signal is made of: importance, attribution, redundancy, the mechanism work of Finding 7, and what the tuned settings say."),
     ("compare", "Every comparison with something else (Part 5 of the report): crisprHAL 2, the inherited baseline, other organisms and the human matrix, and other assays (the dCas9 boundary experiment of Appendix B5)."),
     ("cost", "What each model costs to train and to run, measured rather than estimated."),
-    ("design", "The tool the project is for: give it a genome and a cut site and it returns the SpCas9 guide SLICER predicts will cut best there, with the shipped models, the check that it reads the same DNA and builds the same columns as the training matrices, and a benchmark of picking by score. It also holds the generator of the family A table for any genome (FASTA in, the 348 flank columns of every NGG guide out) and its check against the released table."),
+    ("design", "The tool the project is for: give it a genome and a cut site and it returns the SpCas9 guide FACER predicts will cut best there, with the shipped models, the check that it reads the same DNA and builds the same columns as the training matrices, and a benchmark of picking by score. It also holds the generator of the family A table for any genome (FASTA in, the 348 flank columns of every NGG guide out) and its check against the released table."),
     ("paper", None),
 ]
 
@@ -242,7 +264,7 @@ def _untracked_table() -> str:
     lines = [f"{len(rows_)} modules write small summary files that exist in the main project's untracked `results/` folder and "
              f"not here ({sum(len(f) for _, f, _ in rows_)} files, {total / 1024:.0f} KB). The report states these modules' conclusions, "
              "but a clone of this repository cannot verify them. Six such files were checked against the report and brought in on "
-             "22 Nov 2026 (see `REMOVED.md`); the rest have not been, and copying them in unchecked would only make them look "
+             "22 Nov 2026; the rest have not been, and copying them in unchecked would only make them look "
              "like evidence. Listed so the gap is visible; it is row 10 of the open-questions register in the report's Part 4.", "",
              "| module | files | KB |", "|---|---|---:|"]
     for m, fs, kb in rows_:
@@ -256,8 +278,8 @@ def render(data: dict[str, list[dict]]) -> str:
              "#### By the report section each module supports", "", by_section(data), "",
              "Read the table above as the price list for the report: each claim carries its code and its result files with it. "
              "A module is placed in the section that cites it (or the result files it writes) most often. The `—` row, if "
-             "there is one, is completed work that no section of the report points at. Each such module is listed in "
-             "`REMOVED.md` under \"Considered for removal and kept\", with what it found; they were kept by decision, not by oversight.", "",
+             "there is one, is completed work that no section of the report points at. Each such file is listed in "
+             "the table \"What looks removable and is kept\" above, with what it found; they were kept by decision, not by oversight.", "",
              "#### Result files that exist only outside this repository", "", _untracked_table(), "",
              "#### Package by package", ""]
     for pkg, blurb in PACKAGES:
@@ -317,8 +339,8 @@ def _csv_cols(f: Path) -> str:
 def results_index(data: dict[str, list[dict]]) -> str:
     report = (RUNJIA / "PROGRESS_REPORT.md").read_text()
     hs = _headings(report)
-    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md",
-                                                  "results/README.md", "PAPER_FLOW.md", "CODE_OVERVIEW.md")}
+    docs = {f: (RUNJIA / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md")}
+    docs["CODE_MAP.md"] = (RUNJIA / "CODE_MAP.md").read_text().split(BEGIN)[0]          # the hand-written tour, not the generated tables that name every file
     audit = (PKG / "paper" / "verify_numbers.py").read_text()
     made_by: dict[str, list[dict]] = {}
     for items in data.values():
@@ -348,7 +370,7 @@ def results_index(data: dict[str, list[dict]]) -> str:
         else:
             role = "receipt"
         if sec == "—":
-            sec = "not placed in a section (kept by decision; see REMOVED.md)"
+            sec = "not placed in a section (kept by decision; see CODE_MAP.md, \"What looks removable and is kept\")"
         groups.setdefault(sec, []).append((f, path.stat().st_size, role, ", ".join(f"`{m['module']}`" for m in mods) or "—", _csv_cols(path)))
     def order(label):
         if label in ("figures", "documents") or label.startswith(("re-derived", "not placed")):

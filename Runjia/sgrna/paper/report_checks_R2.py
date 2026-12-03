@@ -12,6 +12,28 @@ quoted digit); `got` is always computed from a file, `claimed` is the value exac
 
 Files that the fork does not track (`folds_shift_baseline.csv`, `model_inversion.csv`, the champion rows of `kingdom_transfer_boot.csv`) are
 read from the main project's results/, as in `paper_numbers_A`.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R2                        # this module's checks alone: one line per check, then the totals; exit 1 on a mismatch
+    RSI_AUDIT_HEAVY=1 ./run_ext.sh sgrna.paper.report_checks_R2      # also redo the SpCas9 to eSpCas9 transfer refit (about a minute) and overwrite its stored result
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+    environment variable RSI_AUDIT_HEAVY=1   redo the refit of the SpCas9 to eSpCas9 transfer (scored on all eSpCas9 guides, on those also in the SpCas9 screen
+                                             and on those absent from it) and write it to `results/transfer_esp_unseen_guides.csv` (unset: the stored file is
+                                             read and checked, nothing is written)
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_main.csv, crisprhal_rerun.csv, crisprhal_wide_window.csv, cui_final_exam.csv, cui_screen.csv,
+         curated_joint.csv, family_a_at_tuned.csv, gc_strata_ablation.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, headtohead.csv, human_baseline.csv,
+         human_twin_check.csv, kingdom_transfer.csv, representation_depth.csv, representation_headroom.csv, sealed_holdout.csv, seqnet.csv, seqnet_matched.csv,
+         shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv, transfer_model.csv, tune_configs.json
+         folds_shift_baseline.csv (the fork's copy if it exists, else the main project's results/); the main project's results/ (`config.RESULTS`):
+         model_inversion.csv, kingdom_transfer_boot.csv
+         data/interim/guide_index.csv, data/interim/transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json, data/interim/features/a_flank.csv, and the cached base matrix
+         (data/interim/base_X.npy, base_meta.json, through `hooks.load_dataset`; for the shift null)
+Writes:  nothing; with RSI_AUDIT_HEAVY set, results/transfer_esp_unseen_guides.csv
+
+Provides: `run(chk)` makes the checks of Findings 2 to 4 (family A's columns and the shift null, target GC, the in-house CNN and family A inside crisprHAL 2's
+  span, transfer, the model being out of material); labels start "report R2: ".
 """
 from __future__ import annotations
 
@@ -214,17 +236,17 @@ def run(chk):
     w256 = ww[(ww.model == "crisprHAL 2") & (ww.batch == 256)].set_index("input_nt").spearman
     chk(P + "decline at 2,023 nt against 378 nt as a multiple of crisprHAL 2's five-fold sd at 378 nt", float((w256[378] - w256[2023]) / hal.std()), 7, 0)
     chk(P + "crisprHAL 2's across-fold sd at 378 nt (our five folds, seed 41)", float(hal.std()), 0.0067, 4)
-    sl = ww[ww.model == "SLICER"].set_index("arm").spearman
+    sl = ww[ww.model == "FACER"].set_index("arm").spearman
     for nt, v in ((23, 0.5494), (378, 0.6799), (1023, 0.6602), (2023, 0.6299)):
         chk(P + f"width experiment (fold 1, one seed, batch 256): crisprHAL 2 at {nt} nt", float(w256[nt]), v, 4)
     for nt, v in ((23, -0.130), (1023, -0.020), (2023, -0.050)):
         chk(P + f"   crisprHAL 2 at {nt} nt minus its 378 nt arm", float(w256[nt] - w256[378]), v, 3)
-    chk(P + "   SLICER with the 20-mer representation only", float(sl["no_flank"]), 0.5473, 4)
-    chk(P + "   SLICER, family A cut to 189/166 nt", float(sl["matched"]), 0.6568, 4)
-    chk(P + "   SLICER, family A to +/-1,000 nt", float(sl["full_flank"]), 0.6944, 4)
-    chk(P + "   crisprHAL 2 minus SLICER at 23 nt (tied)", float(w256[23] - sl["no_flank"]), 0.002, 3)
-    chk(P + "   crisprHAL 2 minus SLICER at 378 nt", float(w256[378] - sl["matched"]), 0.023, 3)
-    chk(P + "   SLICER at 2,023 nt minus crisprHAL 2", float(sl["full_flank"] - w256[2023]), 0.065, 3)
+    chk(P + "   FACER with the 20-mer representation only", float(sl["no_flank"]), 0.5473, 4)
+    chk(P + "   FACER, family A cut to 189/166 nt", float(sl["matched"]), 0.6568, 4)
+    chk(P + "   FACER, family A to +/-1,000 nt", float(sl["full_flank"]), 0.6944, 4)
+    chk(P + "   crisprHAL 2 minus FACER at 23 nt (tied)", float(w256[23] - sl["no_flank"]), 0.002, 3)
+    chk(P + "   crisprHAL 2 minus FACER at 378 nt", float(w256[378] - sl["matched"]), 0.023, 3)
+    chk(P + "   FACER at 2,023 nt minus crisprHAL 2", float(sl["full_flank"] - w256[2023]), 0.065, 3)
     chk(P + "   the width experiment is one fold", float(ww.fold.nunique()), 1, 0)
 
     # ------------------------------------------------------------------ Finding 3: transfer
@@ -279,10 +301,10 @@ def run(chk):
     chk(P + "the same arm, twin-grouped folds (human_twin_check.csv)", float(tw.loc["jacky_400_1000", "spearman"]), 0.2515, 4)
 
     cs = pd.read_csv(R / "cui_final_exam.csv").set_index("arm")
-    chk(P + "zero-shot on Cui et al.'s CRISPRi screen: SLICER", float(cs.loc["slicer", "spearman"]), 0.061, 3)
+    chk(P + "zero-shot on Cui et al.'s CRISPRi screen: FACER", float(cs.loc["facer", "spearman"]), 0.061, 3)
     chk(P + "zero-shot on Cui et al.'s CRISPRi screen: crisprHAL 2", float(cs.loc["crisprhal", "spearman"]), 0.087, 3)
-    chk(P + "crisprHAL 2's |rho| as a multiple of SLICER's (the report says about 1.4 times)", float(cs.loc["crisprhal", "spearman"] / cs.loc["slicer", "spearman"]), 1.4, 1)
-    chk(P + "guides scored zero-shot on Cui's screen", float(cs.loc["slicer", "n_test"]), 76325, 0)
+    chk(P + "crisprHAL 2's |rho| as a multiple of FACER's (the report says about 1.4 times)", float(cs.loc["crisprhal", "spearman"] / cs.loc["facer", "spearman"]), 1.4, 1)
+    chk(P + "guides scored zero-shot on Cui's screen", float(cs.loc["facer", "n_test"]), 76325, 0)
     cu = pd.read_csv(R / "cui_screen.csv")
     chk(P + "trained on Cui's screen, gene-grouped folds, base columns", float(cu[(cu.cv == "gene") & (cu.arm == "base")].spearman.iloc[0]), 0.458, 3)
 

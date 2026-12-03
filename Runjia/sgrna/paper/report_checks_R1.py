@@ -12,6 +12,26 @@ otherwise; "300-column budget" = `cross_validate` resolves n_features=None to co
 column count (no selection).
 
 `run(chk)` is called by `verify_numbers` through `paper_numbers`, and the harness at the bottom runs the module alone.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R1      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_main.csv, cost_panel.csv, curated_joint.csv, curated_ladder.csv,
+         curated_models.csv, d_mechanics_reconstructibility.csv, gc_strata_corr_curated.csv, handnamed_split.csv, interp_compare_faithfulness.csv,
+         interp_compare_readable.csv, interp_compare_stability.csv, interp_compare_validity_diff.csv, kmer_order_paired.csv, model_comparison.csv,
+         no_information.csv, portability.csv, portability_364.csv, portability_audit.csv, redescription_nonlinear.csv, redescription_random.csv,
+         redescription_taxonomy.csv, representation_headroom.csv, sealed_holdout.csv, selector_control.csv
+         the main project's results/ (`config.RESULTS`, files the fork does not track): folds_port_mono_di_364.csv, folds_port_portable.csv,
+         folds_port_published_full.csv, folds_port_reduced_427.csv, ablation_nfeat1200.csv
+         data/interim/guide_index.csv, v_column_mapping.json, transfer_{WT-SpCas9,eSpCas9,TevSpCas9}/meta.json; base_X.npy and base_meta.json when present (then
+         the published matrix is rebuilt from the 20-mers with `featurise` and compared, never written); the source text of `sgrna/harness/run_ablation.py` and
+         `sgrna/interpret/representation.py`
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the Summary (claims 2, 4, 6, 7), 'What earns a place' and Finding 1 (regeneration of the published matrix, the 63
+  hand-named columns, the curated ladder, reduced sets, re-description); labels start "report R1: ".
 """
 from __future__ import annotations
 
@@ -258,28 +278,28 @@ def run(chk):
     chk(P + "Summary 7: ... t interval, lower end (the interval is the normal one, not this)", float(ad.mean() - tq * se), 0.0014, 4)
     chk(P + "Summary 7: ... t interval, upper end", float(ad.mean() + tq * se), 0.0159, 4)
     cc = pd.read_csv(RES / "cost_panel.csv").set_index("model")
-    chk(P + "Summary 6: CPU-seconds to fit per fold, crisprHAL 2 published over SLICER as published (crisprHAL's 10,000 is hand-entered)",
-        float(cc.loc["crisprHAL 2, published", "cpu_seconds"] / cc.loc["SLICER, as published", "cpu_seconds"]), 152, 0)
+    chk(P + "Summary 6: CPU-seconds to fit per fold, crisprHAL 2 published over FACER as published (crisprHAL's 10,000 is hand-entered)",
+        float(cc.loc["crisprHAL 2, published", "cpu_seconds"] / cc.loc["FACER, as published", "cpu_seconds"]), 152, 0)
 
     fa = pd.read_csv(OUT / "interp_compare_faithfulness.csv")
     chk(P + "Summary 4: test guides in the sensitivity-n test (crisprHAL 2, SpCas9 split)", float(fa[fa.model == "crisprHAL 2"].rows.max()), 100, 0)
     vd = pd.read_csv(OUT / "interp_compare_validity_diff.csv").set_index("model")
-    chk(P + "Summary 4: substitution map against the model-free map, SLICER-104 minus crisprHAL 2", float(vd.loc["SLICER-104", "spearman_minus_crisprhal"]), 0.070, 3)
-    chk(P + "Summary 4: ... lower end", float(vd.loc["SLICER-104", "lo"]), 0.033, 3)
-    chk(P + "Summary 4: ... upper end", float(vd.loc["SLICER-104", "hi"]), 0.122, 3)
-    chk(P + "Summary 4: ... shipped SLICER minus crisprHAL 2", float(vd.loc["SLICER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3)
-    chk(P + "Summary 4: ... lower end (interval contains zero)", float(vd.loc["SLICER (shipped)", "lo"]), -0.010, 3)
-    chk(P + "Summary 4: ... upper end", float(vd.loc["SLICER (shipped)", "hi"]), 0.071, 3)
+    chk(P + "Summary 4: substitution map against the model-free map, FACER-104 minus crisprHAL 2", float(vd.loc["FACER-104", "spearman_minus_crisprhal"]), 0.070, 3)
+    chk(P + "Summary 4: ... lower end", float(vd.loc["FACER-104", "lo"]), 0.033, 3)
+    chk(P + "Summary 4: ... upper end", float(vd.loc["FACER-104", "hi"]), 0.122, 3)
+    chk(P + "Summary 4: ... shipped FACER minus crisprHAL 2", float(vd.loc["FACER (shipped)", "spearman_minus_crisprhal"]), 0.027, 3)
+    chk(P + "Summary 4: ... lower end (interval contains zero)", float(vd.loc["FACER (shipped)", "lo"]), -0.010, 3)
+    chk(P + "Summary 4: ... upper end", float(vd.loc["FACER (shipped)", "hi"]), 0.071, 3)
     st = pd.read_csv(OUT / "interp_compare_stability.csv")
     sub = st[st.unit == "substitution map (80)"].set_index(["model", "comparison"])["mean"]
-    chk(P + "Summary 4: substitution map across refit seeds, SLICER (shipped)", float(sub[("SLICER (shipped)", "refit seeds")]), 0.998, 3)
+    chk(P + "Summary 4: substitution map across refit seeds, FACER (shipped)", float(sub[("FACER (shipped)", "refit seeds")]), 0.998, 3)
     chk(P + "Summary 4: ... crisprHAL 2", float(sub[("crisprHAL 2", "refit seeds")]), 0.989, 3)
-    chk(P + "Summary 4: substitution map across random halves, SLICER (shipped)", float(sub[("SLICER (shipped)", "random halves")]), 0.972, 3)
+    chk(P + "Summary 4: substitution map across random halves, FACER (shipped)", float(sub[("FACER (shipped)", "random halves")]), 0.972, 3)
     chk(P + "Summary 4: ... crisprHAL 2", float(sub[("crisprHAL 2", "random halves")]), 0.981, 3)
     rd = pd.read_csv(OUT / "interp_compare_readable.csv")
-    r5 = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "SLICER")].iloc[0]
-    chk(P + "Summary 4: 104-column surrogate, fidelity, SLICER minus crisprHAL 2 (30,203 guides)", float(r5.fidelity_minus_hal), 0.041, 3)
-    chk(P + "Summary 4: ... share of the model's accuracy the surrogate keeps, SLICER minus crisprHAL 2", float(r5.retained_minus_hal), -0.015, 3)
+    r5 = rd[(rd.population == "five curated folds (out-of-fold)") & (rd.surrogate == "boosted trees (champion settings)") & (rd.model == "FACER")].iloc[0]
+    chk(P + "Summary 4: 104-column surrogate, fidelity, FACER minus crisprHAL 2 (30,203 guides)", float(r5.fidelity_minus_hal), 0.041, 3)
+    chk(P + "Summary 4: ... share of the model's accuracy the surrogate keeps, FACER minus crisprHAL 2", float(r5.retained_minus_hal), -0.015, 3)
 
     print("report R1: What earns a place")
     gcc = pd.read_csv(RES / "gc_strata_corr_curated.csv").set_index("stratum")

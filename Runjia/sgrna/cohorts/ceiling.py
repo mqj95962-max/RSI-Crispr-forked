@@ -1,4 +1,4 @@
-"""The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label SLICER trains on, measured from crisprHAL 2's per-replicate counts, and tabulated here for any agreement and replicate count.
+"""The ceiling on any predictor of a replicate-averaged label is the square root of its Spearman-Brown reliability, not the replicate agreement the field quotes: 0.946 [0.944, 0.947] for the label FACER trains on, measured from crisprHAL 2's per-replicate counts, and tabulated here for any agreement and replicate count.
 
 Two parts, both Finding 6 (the field's "a correlation of ~0.7 is an upper limit" restored to a square root, then corrected for the label being an average over replicates):
 
@@ -85,6 +85,25 @@ predictable from sequence -- but those are two different enzymes, so that is exp
 whether replicates are independent. Finding 6 avoids the question by using crisprHAL's released per-replicate counts.)
 
 Report section: Finding 6.
+
+Run:
+    ./run_ext.sh sgrna.cohorts.ceiling --parts measured table [--k 2]     # both parts
+    ./run_ext.sh sgrna.cohorts.ceiling --parts measured
+        # the measured ceiling only (needs the counts file; 2,000 bootstrap draws per replicate pairing)
+    ./run_ext.sh sgrna.cohorts.ceiling --parts table --k 3                # the arithmetic table only, printing the k = 3 rows
+
+Flags:
+    --parts {measured,table} [...]   which parts to run (required); `measured` writes `curated_ceiling.json`, `table` writes `ceiling_parametric.csv`
+    --k N               table only: the replicate count whose rows are printed as the summary (default 2); the CSV always holds every k in (1, 2, 3, 4, 6)
+
+Imported by: cohorts.replicate_weight (`read_counts`, `log_ratio`, `COUNTS`, `EPS`), cohorts.curation and controls.mappability_stratum (`COUNTS`). Functions other modules could use: `spearman_brown(r, k)` (reliability of the mean of k replicates of reliability r), `ceiling(r, k=2)`
+    (its square root), `single_from_aggregate(r_agg, k)` (the inverse), `table(r_grid, k_grid)`, `parametric(k=2)` and `measured(n_boot=2000, seed=0,
+    verbose=True)`.
+
+Reads:   external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv and data/interim/expanded_meta.json (`measured` only)
+Writes:  results/curated_ceiling.json (`measured`: replicate agreement, reliability and ceiling with a 95% bootstrap interval for each of the two replicate
+         pairings, and the correlation of a plain log-ratio with the released label); results/ceiling_parametric.csv (`table`: ceiling for each replicate
+         agreement r and replicate count k)
 """
 from __future__ import annotations
 
@@ -106,8 +125,26 @@ EPS = 0.5
 
 
 # ====================================================================================================  measured
+LIBRARIES = ("Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS")      # the two Cas9-selected and the two unselected (dead-Cas9) libraries
+
+
 def _cpm(c: pd.Series) -> pd.Series:
     return c / c.sum() * 1e6
+
+
+def read_counts() -> pd.DataFrame:
+    """The per-replicate counts of crisprHAL 2's E. coli screen, one row per guide (`sgRNA`), with a counts-per-million column `<library>_cpm` for each of the four libraries."""
+    if not COUNTS.exists():
+        raise FileNotFoundError(f"{COUNTS} not found -- see this module's docstring")
+    d = pd.read_csv(COUNTS, sep="\t")
+    for c in LIBRARIES:
+        d[c + "_cpm"] = _cpm(d[c])
+    return d
+
+
+def log_ratio(d: pd.DataFrame, num: str, den: str) -> pd.Series:
+    """log2 of the pseudo-counted CPM of library `num` over library `den` (the plain estimate of a guide's depletion)."""
+    return np.log2((d[num + "_cpm"] + EPS) / (d[den + "_cpm"] + EPS))
 
 
 def _spearman_brown(r: float) -> float:
@@ -116,16 +153,12 @@ def _spearman_brown(r: float) -> float:
 
 
 def measured(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> dict:
-    if not COUNTS.exists():
-        raise FileNotFoundError(f"{COUNTS} not found -- see this module's docstring")
-    d = pd.read_csv(COUNTS, sep="\t")
-    for c in ("Cas1_S", "Cas2_S", "dCas1_NS", "dCas2_NS"):
-        d[c + "_cpm"] = _cpm(d[c])
+    d = read_counts()
     d["avg_control"] = (d["dCas1_NS"] + d["dCas2_NS"]) / 2
     f = d[d["avg_control"] >= CUTOFF].copy()
 
     def lr(num, den):
-        return np.log2((f[num + "_cpm"] + EPS) / (f[den + "_cpm"] + EPS))
+        return log_ratio(f, num, den)
 
     arms = {"1-1 / 2-2": (lr("Cas1_S", "dCas1_NS"), lr("Cas2_S", "dCas2_NS")),
             "1-2 / 2-1": (lr("Cas1_S", "dCas2_NS"), lr("Cas2_S", "dCas1_NS"))}

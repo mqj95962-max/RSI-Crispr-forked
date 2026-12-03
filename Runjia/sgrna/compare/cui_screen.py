@@ -31,7 +31,7 @@ to show the size of the trap.
 
     python -m sgrna.compare.cui_screen --build
     python -m sgrna.compare.cui_screen --run
-    python -m sgrna.compare.cui_screen --final-exam slicer          # or crisprhal (TensorFlow environment), compare
+    python -m sgrna.compare.cui_screen --final-exam facer          # or crisprhal (TensorFlow environment), compare
 
 ------------------------------------------------------------------------------------------------------------------------------
 --final-exam: both models, neither trained on this screen
@@ -51,7 +51,7 @@ change of readout.
 that the screen would have to measure cutting, and no unused cutting screen
 exists. Using this as *the* final exam would quietly swap the question.
 
-**One asymmetry to declare.** SLICER's feature family has already been evaluated
+**One asymmetry to declare.** FACER's feature family has already been evaluated
 against this label once (`cui_screen.py`, the mechanism test), so for our side
 this screen is no longer untouched -- nothing was selected on it, and the result
 there was a null, but the record should say so. crisprHAL has never seen it.
@@ -61,6 +61,51 @@ fitness **more negative**, so transfer appears as a **negative** correlation. Th
 magnitude is what matters and the sign is reported as measured.
 
     .venv-crisprhal/bin/python -m sgrna.compare.cui_screen --final-exam crisprhal
+
+Run:
+    ./run_ext.sh sgrna.compare.cui_screen                                  # the bare command is `--build`
+    ./run_ext.sh sgrna.compare.cui_screen --build [--force]
+    ./run_ext.sh sgrna.compare.cui_screen --run  # the six analyses are --run --essentiality --strand --position --marginals --cas9-reference
+    ./run_ext.sh sgrna.compare.cui_screen --essentiality --marginals       # any of them, alone or together
+    ./run_ext.sh sgrna.compare.cui_screen --final-exam facer              # or compare; both in the main interpreter
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.cui_screen --final-exam crisprhal      # TensorFlow interpreter (Keras), from Runjia/
+
+Flags:
+    --build             build the cache: take the guides of Cui's screen that target one place (label = mean of the two arms, fit18 and fit75), locate each
+                        uniquely in NC_000913.2, cut 1,000 nt of flank, compute the base features and family A, and store them (it prints how many of their
+                        `pos` coordinates match ours); runs also when no analysis flag is given, and every analysis flag except `--cas9-reference` runs it first
+                        when the cache is missing
+    --run               the mechanism test: three arms (`base`, `base+a_flank`, `a_flank_only`) cross-validated with seeds 41, 42, 43 and five folds on the
+                        genic guides, once with whole genes held out and once with random folds (`cv` column); prints the family A gain under each
+    --essentiality      the same three arms inside four subsets: essential genes (whole genes held out), essential genes (100 kb blocks held out), non-essential
+                        genes, all genic guides (reference); a subset with fewer than 500 guides is skipped
+    --strand            inside the essential genes, with 100 kb blocks and with genes held out: `base+coding` (base features and the screen's coding-strand
+                        call), `coding_only`, and `base+coding+a_flank`
+    --position          inside the essential genes, with 100 kb blocks and with genes held out: `coord_only` (the guide's genome coordinate alone) and
+                        `base+coord`, which tests whether family A acted as a coordinate
+    --marginals         Spearman of every family A column with the label inside essential genes and inside non-essential genes, and a summary of the label and
+                        two flank columns by coding strand (with the gap in label standard deviations, variance explained, AUC and the rho ceiling of a binary
+                        column)
+    --cas9-reference    family A alone on the curated Cas9 cohort (whole genes held out, same seeds), added to `cui_screen.csv` as the comparison for the
+                        `a_flank_only` row
+    --force             rebuild the cache even when it exists; only the build step reads it (`--build` or the bare command), so with `--run` or another analysis
+                        flag and no `--build` it changes nothing
+    --final-exam {facer,crisprhal,compare}   run one arm of the zero-shot exam (neither model trained on this screen) and exit without doing anything else;
+                        needs the cache from `--build`. `facer`: the champion model trained on the curated Cas9 cohort (base features plus family A, 300
+                        selected columns, seed 41) predicts Cui's guides, columns matched by name. `crisprhal`: their shipped WT-SpCas9 network predicts them
+                        from the 378 nt context (189 + 23 + 166). `compare`: paired bootstrap (2,000 resamples, seed 0) of |rho| of FACER minus |rho| of
+                        crisprHAL 2 on the guides both scored, with a 95% interval, from the two prediction files. Each arm reports the Spearman over all guides
+                        and the mean Spearman inside genes with at least 10 guides.
+
+Reads:   external_data/CRISPRBact/badSeed_public/screen_data.csv (Cui's screen); the E. coli genome (data/reference, through `sgrna.build.genome`); the cache
+         data/interim/cui_crispri/X.npy and meta.json; `--cas9-reference` and `--final-exam facer`: the curated cohort (data/interim/expanded_X.npy,
+         expanded_meta.json, features/a_flank_curated.csv); `--final-exam crisprhal`: external_data/crisprHAL (models/WT-SPCAS9.keras and its encoder);
+         `--final-exam compare`: the two prediction files; every cross-validated arm resumes from its fold checkpoint folds_cui_*.csv
+Writes:  in the main project's results/ (`config.RESULTS`, which `run_ext.sh` does not redirect): cui_screen.csv (`--run`, `--cas9-reference`),
+         cui_essentiality_split.csv, cui_essential_strand.csv, cui_essential_position.csv, cui_essential_marginals.csv and cui_strand_summary.csv
+         (`--marginals`), preds_cui_facer.csv and preds_cui_crisprhal.csv (the two exam arms), and one fold checkpoint `folds_cui_*.csv` per cross-validated
+         arm; results/cui_final_exam.csv (in the fork's results/, one row per exam arm: facer, crisprhal, difference); and the cache
+         data/interim/cui_crispri/X.npy and meta.json (`--build`)
 """
 
 from __future__ import annotations
@@ -104,6 +149,53 @@ def load_screen(verbose: bool = True) -> pd.DataFrame:
     return d
 
 
+def locate_unique(d: pd.DataFrame):
+    """The guides of a screen that sit exactly once among the NGG sites of NC_000913.2 (`d` has a `guide` column).
+
+    Returns `d` with an `n_sites` column, the rows of it with one site, `{guide: (left, strand)}` and the genome. A guide with more than one site is dropped: its flanks are
+    ambiguous, and Cui's own ntargets column counts targets rather than genomic copies. Also used by `crispri_screens.build`.
+    """
+    g = genome.load_genome()
+    seqs, lefts, strands = genome.protospacer_sites()
+    counts = pd.Series(seqs).value_counts()
+    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
+    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
+    return d, d[d["n_sites"] == 1].reset_index(drop=True), site, g
+
+
+def cut_and_featurise(found: pd.DataFrame, site: dict, g, flank: int, verbose: bool = True):
+    """Cut `flank` nt each side of every located guide, then build the base columns and family A: `(X, names, base_names)`; adds the flank columns to `found`.
+
+    The one path every screen takes, which is what makes the screens comparable: the guides differ, nothing else does. Also used by `crispri_screens.build`.
+    """
+    from ..build import featurise
+    from ..features import a_flank
+
+    rows = []
+    for s in found["guide"]:
+        left, strand = site[s]
+        ctx = genome.guide_context(int(left), int(left) + 19,
+                                   "+" if strand == 1 else "-", flank, g)
+        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
+                     "+" if strand == 1 else "-", int(left)))
+    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
+        rows, index=found.index)
+    found["protospacer"] = found["guide"]
+    found[config.ID_COL] = found["guide"]
+    found["located"] = True
+    found["right"] = found["left"] + 19
+
+    base, base_names = featurise.matrix(found["protospacer"].tolist(),
+                                        verbose=verbose)
+    block = a_flank.build(found)
+    block = block.set_index(config.ID_COL).reindex(found["protospacer"])
+    vals = block.to_numpy(dtype=np.float32)
+    keep = ~np.all(np.isnan(vals), axis=0)
+    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
+    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    return X, names, list(base_names)
+
+
 def build(force: bool = False, verbose: bool = True):
     """Locate every guide in NC_000913.2, cut its flanks, featurise."""
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -112,19 +204,8 @@ def build(force: bool = False, verbose: bool = True):
         return (np.load(x_path, mmap_mode="r"),
                 json.loads(meta_path.read_text()))
 
-    from ..build import featurise
-    from ..features import a_flank
-
     d = load_screen(verbose=verbose)
-    g = genome.load_genome()
-    seqs, lefts, strands = genome.protospacer_sites()
-    # Guides with more than one NGG site in the genome are dropped: their flanks
-    # are ambiguous, and Cui's own ntargets column counts targets rather than
-    # genomic copies.
-    counts = pd.Series(seqs).value_counts()
-    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
-    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
-    found = d[d["n_sites"] == 1].reset_index(drop=True)
+    d, found, site, g = locate_unique(d)
     if verbose:
         print(f"  {len(found):,} located uniquely in NC_000913.2 "
               f"({(d['n_sites'] == 0).sum():,} not found, "
@@ -148,28 +229,7 @@ def build(force: bool = False, verbose: bool = True):
             print(f"  ! offsets seen: "
                   f"{pd.Series(off).value_counts().head(5).to_dict()}")
 
-    rows = []
-    for s in found["guide"]:
-        left, strand = site[s]
-        ctx = genome.guide_context(int(left), int(left) + 19,
-                                   "+" if strand == 1 else "-", FLANK, g)
-        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
-                     "+" if strand == 1 else "-", int(left)))
-    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
-        rows, index=found.index)
-    found["protospacer"] = found["guide"]
-    found[config.ID_COL] = found["guide"]
-    found["located"] = True
-    found["right"] = found["left"] + 19
-
-    base, base_names = featurise.matrix(found["protospacer"].tolist(),
-                                        verbose=verbose)
-    block = a_flank.build(found)
-    block = block.set_index(config.ID_COL).reindex(found["protospacer"])
-    vals = block.to_numpy(dtype=np.float32)
-    keep = ~np.all(np.isnan(vals), axis=0)
-    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
-    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    X, names, base_names = cut_and_featurise(found, site, g, FLANK, verbose)
 
     np.save(x_path, X)
     meta_path.write_text(json.dumps(dict(
@@ -496,10 +556,10 @@ def main(argv=None) -> int:
     ap.add_argument("--marginals", action="store_true")
     ap.add_argument("--cas9-reference", action="store_true")
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--final-exam", choices=["slicer", "crisprhal", "compare"], help="both models zero-shot on this screen: one arm, or their paired comparison")
+    ap.add_argument("--final-exam", choices=["facer", "crisprhal", "compare"], help="both models zero-shot on this screen: one arm, or their paired comparison")
     a = ap.parse_args(argv)
     if a.final_exam:
-        {"slicer": final_slicer, "crisprhal": final_crisprhal, "compare": final_compare}[a.final_exam]()
+        {"facer": final_facer, "crisprhal": final_crisprhal, "compare": final_compare}[a.final_exam]()
         return 0
     if a.build or not (a.run or a.cas9_reference or a.essentiality
                        or a.strand or a.position or a.marginals):
@@ -633,7 +693,10 @@ def strand_marginals(verbose: bool = True):
 FINAL_OUT = RESULTS_OUT / "cui_final_exam.csv"
 HAL_DIR = config.EXTERNAL / "crisprHAL"
 UP, DOWN = 189, 166                     # their WT-SpCas9 378 nt window
-FINAL_ORDER = ("slicer", "crisprhal", "difference")
+FINAL_ORDER = ("facer", "crisprhal", "difference")
+
+
+from .vs_crisprhal import _final_append       # one table writer for both final exams
 
 
 def _cui():
@@ -650,18 +713,7 @@ def _within_gene(y, pred, gene, min_guides: int = 10) -> float:
     return float(np.mean(out))
 
 
-def _final_append(row: dict):
-    df = pd.DataFrame([row])
-    if FINAL_OUT.exists() and FINAL_OUT.stat().st_size:
-        prev = pd.read_csv(FINAL_OUT, float_precision="round_trip")
-        prev = prev[prev["arm"] != row["arm"]]
-        df = pd.concat([prev, df], ignore_index=True)
-    df = df.iloc[np.argsort([FINAL_ORDER.index(a) for a in df['arm']], kind='stable')]
-    df.to_csv(FINAL_OUT, index=False)
-    print(f"\n{df.round(4).to_string(index=False)}\nwritten -> {FINAL_OUT}")
-
-
-def final_slicer(verbose: bool = True) -> dict:
+def final_facer(verbose: bool = True) -> dict:
     """Champion trained on the curated Cas9 cohort, predicting Cui's guides."""
     import xgboost as xgb
 
@@ -699,15 +751,15 @@ def final_slicer(verbose: bool = True) -> dict:
     gene = np.asarray([g if isinstance(g, str) else "" for g in meta["gene"]],
                       dtype=object)
     ok = gene != ""
-    row = dict(arm="slicer", model="SLICER (trained on curated Cas9, zero-shot)",
+    row = dict(arm="facer", model="FACER (trained on curated Cas9, zero-shot)",
                n_test=int(len(yc)),
                spearman=float(spearmanr(yc, pred).statistic),
                spearman_within_gene=_within_gene(yc[ok], pred[ok], gene[ok]),
                seconds=round(time.time() - t0, 1))
     pd.DataFrame({"protospacer": meta["protospacers"], "y": yc,
                   "pred": pred}).to_csv(
-        config.RESULTS / "preds_cui_slicer.csv", index=False)
-    _final_append(row)
+        config.RESULTS / "preds_cui_facer.csv", index=False)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     return row
 
 
@@ -758,13 +810,13 @@ def final_crisprhal(verbose: bool = True) -> dict:
     pd.DataFrame({"protospacer": meta["protospacers"], "y": yc,
                   "pred": pred}).to_csv(
         config.RESULTS / "preds_cui_crisprhal.csv", index=False)
-    _final_append(row)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     return row
 
 
 def final_compare(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> dict:
     """Paired bootstrap of the difference, on the guides both arms scored."""
-    a = pd.read_csv(config.RESULTS / "preds_cui_slicer.csv").set_index("protospacer")
+    a = pd.read_csv(config.RESULTS / "preds_cui_facer.csv").set_index("protospacer")
     b = pd.read_csv(config.RESULTS / "preds_cui_crisprhal.csv").set_index("protospacer")
     j = a.join(b, lsuffix="_s", rsuffix="_h", how="inner")
     y = j["y_s"].to_numpy()
@@ -778,10 +830,10 @@ def final_compare(n_boot: int = 2000, seed: int = 0, verbose: bool = True) -> di
         d[i] = (abs(spearmanr(y[k], ps[k]).statistic)
                 - abs(spearmanr(y[k], ph[k]).statistic))
     lo, hi = np.percentile(d, [2.5, 97.5])
-    row = dict(arm="difference", model="|SLICER| - |crisprHAL|, paired on guides",
+    row = dict(arm="difference", model="|FACER| - |crisprHAL|, paired on guides",
                n_test=len(y), spearman=float(obs), ci_lo=float(lo),
                ci_hi=float(hi))
-    _final_append(row)
+    _final_append(row, FINAL_OUT, FINAL_ORDER)
     if verbose:
         print(f"\n  |rho| difference {obs:+.4f}  95% CI [{lo:+.4f}, {hi:+.4f}]")
     return row

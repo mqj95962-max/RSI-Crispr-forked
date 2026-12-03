@@ -41,6 +41,25 @@ eng.flank.seq.*    one-hot base identity at u10..u1, the PAM's N, d1..d15
 eng.flank.qct.*    per-position monomer and dimer tensors at those positions
 eng.flank.win.*    mean/sd of four spread tensor series at 50/250/500/1000 nt
 eng.flank.comp.*   GC fraction, purine fraction, longest homopolymer run
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --families a_flank                    # builds this family for the 13,880 published guides
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families a_flank   # the same for the 33,567 curated guides
+
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. A guide with no `protospacer` string or with `located` false keeps every column empty (NaN, imputed downstream). This pure-Python path is the
+  reference: `sgrna.build.build_features` builds family A for both cohorts through `sgrna.build.a_flank_fast` (same columns, about twenty times faster), which
+  imports this module for its column names and constants.
+
+Reads:   data/interim/guide_index.csv (via `load_guide_index`: protospacer, pam, upstream, downstream, located); data/interim/qct_lookup_tables.json (the k-mer
+         tables of `sgrna.build.qct`)
+Writes:  data/interim/features/a_flank.csv (one row per sgRNAID, columns `eng.flank.*`)
+
+Provides: `build(index, tables=None)` returns the family-A DataFrame for a guide index (sgRNAID plus `eng.flank.*` columns); `main()` is the bare command above.
+  Imported by `sgrna.build.a_flank_fast` and `sgrna.build.flank_locus` (the fast builders reuse its column definitions), `sgrna.compare.cui_screen`,
+  `crispri_screens`, `headtohead`, `human_shape`, `transfer`, `sgrna.controls.family_a_controls`, `sgrna.cost.cost_repeats`, `sgrna.cost.latency`,
+  `sgrna.interpret.interp_extra`, `vs_crisprhal_interpret`, and `sgrna.paper.hooks` (the audit's `a_flank` hook, used by `report_checks_R3`);
+  `sgrna.compare.strand` calls it through `REGISTRY`.
 """
 
 from __future__ import annotations
@@ -50,7 +69,6 @@ import pandas as pd
 
 from .. import config
 from ..build import qct
-from ..io_utils import save_block
 
 PREFIX = "eng.flank"
 
@@ -218,22 +236,3 @@ def build(index: pd.DataFrame, tables: dict | None = None) -> pd.DataFrame:
         rows.append(rec)
 
     return pd.DataFrame(rows)
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "a_flank")
-    n_seq = sum(c.startswith(f"{PREFIX}.seq") for c in block.columns)
-    n_qct = sum(c.startswith(f"{PREFIX}.qct") for c in block.columns)
-    n_win = sum(c.startswith((f"{PREFIX}.win", f"{PREFIX}.comp"))
-                for c in block.columns)
-    print(f"a_flank: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features "
-          f"({n_seq} one-hot, {n_qct} per-position tensors, {n_win} window "
-          f"summaries out to {max(SUMMARY_WINDOWS)} nt) -> {path}")
-
-
-if __name__ == "__main__":
-    main()

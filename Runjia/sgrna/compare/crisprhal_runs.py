@@ -10,7 +10,7 @@ class and encoder imported unchanged from `external_data/crisprHAL`. (Their ship
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run rerun --arm their_split        # or our_folds
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run tune --stage both               # or search, final, summary
     .venv-crisprhal/bin/python -m sgrna.compare.crisprhal_runs --run width --fold 2                  # one fold, all four widths; --arms native_378 for one; --check for the data check only
-    python -m sgrna.compare.crisprhal_runs --run width --assemble                                    # joins every fold's file and compares with SLICER
+    python -m sgrna.compare.crisprhal_runs --run width --assemble                                    # joins every fold's file and compares with FACER
 
 ------------------------------------------------------------------------------------------------------------------------------
 rerun
@@ -36,14 +36,14 @@ Resumable: one row per (arm, seed, fold) in `results/crisprhal_rerun.csv`.
 ------------------------------------------------------------------------------------------------------------------------------
 tune
 ------------------------------------------------------------------------------------------------------------------------------
-Why this exists. The head-to-head margin is +0.0107 in SLICER's favour, and
-tuning SLICER alone is worth +0.0103 -- the whole margin. So the comparison as it
+Why this exists. The head-to-head margin is +0.0107 in FACER's favour, and
+tuning FACER alone is worth +0.0103 -- the whole margin. So the comparison as it
 stands is tuned-against-untuned in our favour, and the report refuses to call it
 a win for that reason. The fix is to search their settings too and then say
 whichever thing is true.
 
 Design, and where it is deliberately unequal. Their model costs ~17 min of CPU
-per fit here, so a nested search matching SLICER's (12 draws inside each of 5
+per fit here, so a nested search matching FACER's (12 draws inside each of 5
 outer folds = 60 fits) would be about 17 hours. Instead:
 
   stage 1   12 random draws, evaluated on ONE inner split carved out of outer
@@ -52,7 +52,7 @@ outer folds = 60 fits) would be about 17 hours. Instead:
   stage 2   the winning configuration re-fitted on all 5 outer folds, which is
             the number comparable with `--run rerun --arm our_folds`.
 
-That is a weaker search than SLICER received, in two ways worth stating in the
+That is a weaker search than FACER received, in two ways worth stating in the
 paper: fewer effective evaluations, and a single inner split rather than one per
 fold. **If their tuned score closes the gap, parity is the honest conclusion and
 the weakness of the search only strengthens it.** If it does not close the gap,
@@ -71,7 +71,7 @@ crisprHAL 2 at wider input, on the folds the first run did not cover (local CPU;
 The width experiment of Finding 2 (`colab/crisprhal_wide_window.py`) was first run on one fold of one seed. On a CPU the 378 nt arm takes
 about 75 minutes a fold and the 2,023 nt arm hours, so this file was used only for the 23 nt arm (folds 2-5) and the 378 nt arm (folds 2 and 3); the single Colab file
 `colab/crisprhal_wide_window.py` (one paste, a T4, about three hours) runs the rest. This repeats it on the other
-folds of the same split -- `KFold(5, shuffle=True, random_state=41)` over the 33,567 curated guides, the split the SLICER arms in
+folds of the same split -- `KFold(5, shuffle=True, random_state=41)` over the 33,567 curated guides, the split the FACER arms in
 `results/headtohead.csv` use -- with the same code path: crisprHAL's own `models` class, its published configuration (epochs, dropout,
 filters, GRU width as released, tuned at 378 nt), trained through Keras directly (which raises on failure) at batch 256, the batch the
 2,023 nt arm needs. Nothing is re-tuned: the question stays "is the published configuration degraded by input wider than it was
@@ -80,10 +80,61 @@ designed for", and this makes the answer a five-fold one.
 Input: the curated guide index holds 1,000 nt of flank each side; a guide's window is `upstream + protospacer + PAM + downstream`
 (2,023 nt), and an arm of width `up + 23 + down` is the central slice, so the 378 nt arm is crisprHAL's own context (189 / 166). The
 378 nt slice is compared with crisprHAL's released training and test files before anything is fitted.
+
+Run:
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run rerun --arm their_split  # or our_folds; `PY=` selects the TensorFlow interpreter
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run tune [--stage S] [--draws N]      # TensorFlow, except with --stage summary
+    PY=../../.venv-crisprhal/bin/python ./run_ext.sh sgrna.compare.crisprhal_runs --run width --fold F [--arms A,B]       # TensorFlow, except with --check
+    ./run_ext.sh sgrna.compare.crisprhal_runs --run width --assemble                                                      # the main interpreter is enough: joins the per-fold files
+
+Flags:
+    --run {rerun,tune,width}   which of the three runs described above (required)
+    --arm {their_split,our_folds}   `rerun` only, and required there: `their_split` trains on crisprHAL's shipped WT-SpCas9 training file and scores their test
+                                    file (one row, fold 1); `our_folds` trains and scores the five folds of `KFold(5, shuffle=True)`, seeded by `--seed`, over
+                                    the 33,567 curated guides
+    --seed N            `rerun` and `tune` (default 41): `rerun` uses it as the seed of the fold split and, plus the fold number, of the TensorFlow
+                        initialisation; `tune` uses it for the random draws, the outer split and the stage-1 fits, N+1 for the inner split and N plus the fold
+                        number for the stage-2 refits; accepted and ignored by `--run width`, which always uses the split with seed 41
+    --epochs N          `rerun` only: training epochs (default none, which is their model-specific value, 48 for WT-SpCas9); batch size is fixed at 1,024;
+                        ignored by `tune` (the draw sets the epochs) and `width`
+    --stage {search,final,both,summary}   `tune` only (default both): `search` is stage 1 (score each draw on the inner split, resumable by draw number),
+                        `final` is stage 2 (refit the best draw on the five outer folds, resumable by fold), `both` runs the two in turn, `summary` only prints
+                        the two tables; every stage ends by printing the summary
+    --draws N           `tune` stage 1: the ceiling on the number of draws, draw 0 being their published configuration (default 12)
+    --patience N        `tune` stage 1: stop once the best inner Spearman has not improved for N consecutive draws of this invocation (default none: run to the
+                        ceiling)
+    --deadline-hours H  `tune`, each of its two stages: do not start a new fit once H hours have passed since the stage began (default none); run again to
+                        continue from the rows already written
+    --fold N            `width` only, required unless `--assemble`: which of the five folds of `KFold(5, shuffle=True, random_state=41)` over the curated guides
+                        (1 to 5)
+    --arms A,B,...      `width` only: comma-separated input widths to train, from core_23 (23 nt, the guide and its PAM), native_378 (189 + 23 + 166 nt, their
+                        own context), mid_1023 (500 + 23 + 500) and wide_2023 (1,000 + 23 + 1,000) (default all four); an arm already recorded for this fold and
+                        batch is skipped
+    --batch N           `width` only: the Keras batch size of the fit and of the prediction, recorded in the result file (default 256)
+    --threads N         `width` only: TensorFlow intra-op threads, with one inter-op thread, and `OMP_NUM_THREADS` set to N (default 0, TensorFlow's own choice)
+    --check             `width` only: look up each released WT-SpCas9 training and test row (378 nt and label) among our 378 nt slices, print how many are
+                        missing or carry another label, and stop without fitting (exit status 0 when none differ, 1 otherwise); without this flag the same
+                        comparison is printed before every fit
+    --assemble          `width` only: join the Colab file `crisprhal_wide_window.csv` (crisprHAL 2 rows at batch 256) with every
+                        `crisprhal_wide_window_f<fold>.csv`, keep one value per arm and fold (the local CPU run when both exist), write the folds and summary
+                        tables, and compare each arm with FACER's arms of `headtohead.csv` on the same folds (core_23 against `curated_all`, native_378 against
+                        `curated_matched`, wide_2023 against `curated_flank`)
+
+Reads:   external_data/crisprHAL (their code and data/WT-SpCas9_training_data.csv, WT-SpCas9_testing_data.csv); data/interim/expanded_meta.json (the 33,567
+         curated guides and labels; `rerun --arm our_folds`, `tune`); data/interim/curated_guide_index.csv (1,000 nt of flank each side; `width`); `tune`
+         resumes from and `--stage final` and `summary` read results/crisprhal_tuning.csv; `--assemble` reads results/crisprhal_wide_window.csv,
+         results/crisprhal_wide_window_f<fold>.csv and results/headtohead.csv (the fork's copy: `sgrna.compare.headtohead` writes the main project's)
+Writes:  `rerun`: results/crisprhal_rerun.csv (one row per arm, seed and fold; resumes from it) and, for `our_folds`, preds_crisprhal_default_fold<fold>.csv in
+         the project's own `results/` (the folder beside `data/`, `config.RESULTS`, not the fork's results/); `tune`: results/crisprhal_tuning.csv (one row per
+         draw), results/crisprhal_tuned_folds.csv (one row per outer fold) and preds_crisprhal_tuned_fold<fold>.csv in the project's own `results/`; `width`:
+         results/crisprhal_wide_window_f<fold>.csv (one row per arm and batch) and lock files in results/.slots/ (at most 3 `mid_1023` and 2 `wide_2023` fits at
+         once across processes); `--assemble`: results/crisprhal_wide_window_folds.csv and results/crisprhal_wide_window_summary.csv
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
@@ -99,6 +150,20 @@ from .. import config
 from ..common import OUT
 
 HAL_DIR = config.EXTERNAL / "crisprHAL"
+
+
+def build_hal(models, *args, **kwargs):
+    """`models(...)` of crisprHAL's code without the banner its constructor prints for every build ("INITIALIZATION OF MODELS", "<model> model loaded.", blank lines).
+
+    The constructor catches its own exceptions and reports them only by printing, so what it said is raised when it holds an error. Also used by `sample_complexity`,
+    `vs_crisprhal` and `cost_repeats`.
+    """
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        m = models(*args, **kwargs)
+    if "ERROR" in said.getvalue():
+        raise RuntimeError(said.getvalue().strip())
+    return m
 META_PATH = config.INTERIM / "expanded_meta.json"
 RESULTS_PATH = OUT / "crisprhal_rerun.csv"                     # rerun
 SEARCH_PATH = OUT / "crisprhal_tuning.csv"                     # tune
@@ -199,7 +264,7 @@ def rerun(arm: str, seed: int = 41, n_splits: int = 5, epochs: int | None = None
         tf.keras.backend.clear_session()
         tf.keras.utils.set_random_seed(seed + fold)
         X_tr, X_va = proc.onehotencode(s_tr), proc.onehotencode(s_va)
-        m = models(MODEL, summary=False)
+        m = build_hal(models, MODEL, summary=False)
         t0 = time.time()
         m.train(X_tr, y_tr, epochs=epochs, batch_size=1024, verbose=2 if verbose else 0)
         pred = np.asarray(m.predict(X_va, verbose=0)).ravel()
@@ -256,7 +321,7 @@ def _fit_eval(models, proc, cfg, s_tr, y_tr, s_va, y_va, seed, default_epochs,
     tf.keras.utils.set_random_seed(seed)
     kw = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
     epochs = cfg["epochs"] or default_epochs
-    m = models(MODEL, summary=False, **kw)
+    m = build_hal(models, MODEL, summary=False, **kw)
     t0 = time.time()
     m.train(proc.onehotencode(s_tr), y_tr, epochs=epochs,
             batch_size=cfg["batch_size"], verbose=0)
@@ -448,7 +513,7 @@ def check_against_released(full, y):
 
 
 def assemble() -> None:
-    """Join every fold into one table, and compare the widths fold by fold against SLICER on the same folds (`headtohead.csv`)."""
+    """Join every fold into one table, and compare the widths fold by fold against FACER on the same folds (`headtohead.csv`)."""
     first = pd.read_csv(OUT / "crisprhal_wide_window.csv")
     first = first[(first.model == "crisprHAL 2") & (first.batch == 256)].assign(note="Colab T4, first run")
     parts = [first[["model", "arm", "input_nt", "batch", "fold", "spearman", "fit_minutes", "note"]]]
@@ -461,17 +526,17 @@ def assemble() -> None:
     allf.drop(columns="local").to_csv(OUT / "crisprhal_wide_window_folds.csv", index=False)
     hh = pd.read_csv(OUT / "headtohead.csv")
     hh = hh[hh.seed == SEED].pivot_table(index="fold", columns="arm", values="spearman")
-    slicer = {"core_23": "curated_all", "native_378": "curated_matched", "wide_2023": "curated_flank"}
+    facer = {"core_23": "curated_all", "native_378": "curated_matched", "wide_2023": "curated_flank"}
     hal = allf.pivot_table(index="fold", columns="arm", values="spearman")
     rows = []
     for arm in ["core_23", "native_378", "mid_1023", "wide_2023"]:
         if arm not in hal: continue
         h = hal[arm].dropna()
         r = dict(arm=arm, input_nt=int(allf[allf.arm == arm].input_nt.iloc[0]), n_folds=len(h), crisprhal_mean=h.mean(), crisprhal_sd=h.std(ddof=1))
-        if arm in slicer:
-            sl = hh[slicer[arm]].loc[h.index]
+        if arm in facer:
+            sl = hh[facer[arm]].loc[h.index]
             d = (sl - h)
-            r.update(slicer_mean=sl.mean(), slicer_sd=sl.std(ddof=1), lead_mean=d.mean(), lead_sd=d.std(ddof=1), folds_slicer_ahead=int((d > 0).sum()))
+            r.update(facer_mean=sl.mean(), facer_sd=sl.std(ddof=1), lead_mean=d.mean(), lead_sd=d.std(ddof=1), folds_facer_ahead=int((d > 0).sum()))
         if arm != "native_378" and "native_378" in hal:
             dd = (h - hal["native_378"].loc[h.index].dropna()).dropna()
             r.update(vs_378_mean=dd.mean(), vs_378_sd=dd.std(ddof=1), folds_below_378=int((dd < 0).sum()), n_paired=len(dd))
@@ -516,7 +581,7 @@ def width(a) -> int:
         seqs = np.array([s[HALF - up:HALF + CORE + down] for s in full])
         hal_models.modelVersionInputLength[MODEL][0] = length
         tf.keras.backend.clear_session(); tf.keras.utils.set_random_seed(SEED)
-        m = models(MODEL, summary=False)
+        m = build_hal(models, MODEL, summary=False)
         if getattr(m, "model", None) is None or m.model.input_shape[1] != length:
             raise RuntimeError(f"{name}: did not build at {length} nt")
         X = proc.onehotencode(seqs[tr]).astype("float32"); Xv = proc.onehotencode(seqs[va]).astype("float32")
@@ -551,7 +616,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int, default=256, help="width")
     ap.add_argument("--threads", type=int, default=0, help="width: TensorFlow threads (0 = default)")
     ap.add_argument("--check", action="store_true", help="width: only compare the 378 nt slice with the released files, then stop")
-    ap.add_argument("--assemble", action="store_true", help="width: join every fold's file and compare with SLICER")
+    ap.add_argument("--assemble", action="store_true", help="width: join every fold's file and compare with FACER")
     a = ap.parse_args(argv)
     if a.run == "rerun":
         if not a.arm:

@@ -22,6 +22,36 @@ has never seen. None refits the model.
             edits that preserve composition are the controls.
 
     python -m sgrna.interpret.interp_extra --sens --inter --cf
+
+Each probe refits the model and then reads only its held-out fold, so `--sens --inter --cf` fits it three times. With none of the three flags the command does
+nothing. `paper_groups` (the gene of a guide, else its 100-kb block, as the fold groups of `harness.folds`) is imported by `design/design_benchmark`, and `_edit`
+(one flank edit) by `interpret/vs_crisprhal_interpret`.
+
+Run:
+    ./run_ext.sh sgrna.interpret.interp_extra --sens --inter --cf        # any one, two or all three
+
+Flags:
+    --sens    sensitivity-n of SHAP. On 100 held-out guides with 50 training guides as background, the correlation (Pearson, across subsets, averaged over guides,
+              with a standard error) between the summed attributions of a random subset of columns and the fall in prediction when that subset is replaced by
+              background values. Column subsets of 1, 3, 10, 30 and 100 columns (60 subsets each) and block subsets of 1, 2, 3, 4 and 6 of the blocks of
+              `importance.block_of` (40 each), for three attributions: TreeSHAP, a ridge surrogate, and the SHAP values with the columns permuted within each guide
+              (the control). Writes results/interp_sensitivity_n.csv (unit, n, attribution, pearson, se, subsets, rows).
+    --inter   SHAP interaction values on 400 held-out guides: the variance of the prediction that is main effects and the variance that is interactions, the share of
+              absolute mass off the diagonal, the block-by-block mean |interaction| matrix and the 15 column pairs with the largest mean |interaction|. Writes
+              results/interp_interactions.csv (one row: rows, columns, var_total, var_main, var_interaction, share_variance_interaction, share_variance_main,
+              share_abs_mass_offdiagonal, corr_main_vs_total), results/interp_interaction_blocks.csv (the matrix) and results/interp_interaction_pairs.csv (col_i,
+              col_j, mean_abs_interaction).
+    --cf      counterfactual flank edits on up to 1,500 held-out guides: the DNA more than 20 nt from the protospacer is edited, family A is rebuilt by
+              `features.a_flank.build`, and the change in the model's prediction is reported with a bootstrap 95% interval (2,000 resamples). The seven edits are GC
+              +5 and +10 points on both flanks, GC -5 and -10 points, the order of the far flank shuffled with its composition kept, and 5% and 20% of the far bases
+              swapped within A/T and within G/C (GC kept). Prints how far the rebuilt unedited prediction is from the stored one. Writes
+              results/interp_counterfactual.csv (edit, mean_change, ci_lo, ci_hi, sd_across_guides, guides, label_sd).
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json, data/interim/features/a_flank_curated.csv, data/interim/curated_guide_index.csv (genes, and for `--cf`
+         the flank sequences), data/interim/qct_lookup_tables.json (the k-mer tables of `features.a_flank.build`, `--cf`)
+Writes:  results/interp_sensitivity_n.csv, results/interp_interactions.csv, results/interp_interaction_blocks.csv, results/interp_interaction_pairs.csv,
+         results/interp_counterfactual.csv. These go to `config.RESULTS`, the `results/` folder of the project root (`RSI09_ROOT`), not to the `EXT_OUT` folder that
+         most modules use.
 """
 
 from __future__ import annotations
@@ -79,6 +109,20 @@ def _fit(verbose=True):
                 nbase=X.shape[1] - A.shape[1])
 
 
+def prediction_lost(predict, X, bg, cols, fx):
+    """f(x) - E_b f(x with the columns `cols` taken from background row b), for every row of `X`; `fx` = predict(X). Also used by `vs_crisprhal_interpret.sens_n`."""
+    acc = np.zeros(len(X))
+    for b in bg:
+        Z = X.copy(); Z[:, cols] = b[cols]
+        acc += predict(Z)
+    return fx - acc / len(bg)
+
+
+def row_correlations(a, d):
+    """Pearson correlation across subsets for each row that varies in both `a` and `d` (rows x subsets). Also used by `vs_crisprhal_interpret.sens_n`."""
+    return [np.corrcoef(a[i], d[i])[0, 1] for i in range(len(a)) if a[i].std() > 0 and d[i].std() > 0]
+
+
 def sensitivity_n(n_rows=100, n_bg=50, verbose=True):
     import shap
     from sklearn.linear_model import Ridge
@@ -103,18 +147,12 @@ def sensitivity_n(n_rows=100, n_bg=50, verbose=True):
     blocks = sorted(set(blk))
     fx = m.predict(X)
 
-    def removed(cols):          # f(x) - E_b f(x with `cols` taken from b)
-        out = np.zeros(len(X))
-        for b in bg:
-            Z = X.copy(); Z[:, cols] = b[cols]
-            out += m.predict(Z)
-        return fx - out / len(bg)
+    def removed(cols):
+        return prediction_lost(m.predict, X, bg, cols, fx)
 
     def corr(attr, dlt, idx):   # mean over rows of corr across subsets
         a = np.stack([attr[:, c].sum(1) for c in idx], 1)   # rows x subsets
-        d = np.stack(dlt, 1)
-        r = [np.corrcoef(a[i], d[i])[0, 1] for i in range(len(a))
-             if a[i].std() > 0 and d[i].std() > 0]
+        r = row_correlations(a, np.stack(dlt, 1))
         return float(np.mean(r)), float(np.std(r) / np.sqrt(len(r)))
 
     rows_out = []
@@ -200,6 +238,17 @@ def interactions(n_rows=400, verbose=True):
 NEAR = 20      # nucleotides next to the cut left untouched
 
 
+# The seven edits of the flank counterfactual: (name, kind, fraction of the far flank rewritten). The name seeds each edit's random stream.
+# Also used by `vs_crisprhal_interpret.flank_edits_full`.
+EDITS = (("GC +5 points, both flanks", "gc_up", 0.05),
+         ("GC +10 points, both flanks", "gc_up", 0.10),
+         ("GC -5 points, both flanks", "gc_down", 0.05),
+         ("GC -10 points, both flanks", "gc_down", 0.10),
+         ("order shuffled, composition kept", "shuffle", 0.0),
+         ("5% of bases swapped, GC kept", "swap_same_gc", 0.05),
+         ("20% of bases swapped, GC kept", "swap_same_gc", 0.20))
+
+
 def _edit(seq: str, kind: str, rng, frac: float = 0.05, side: str = "up") -> str:
     """Edit everything except the NEAR nt adjacent to the protospacer."""
     if side == "up":
@@ -265,13 +314,7 @@ def counterfactual(n_guides=1500, verbose=True):
               flush=True)
 
     rows = []
-    for name, kind, frac in (("GC +5 points, both flanks", "gc_up", 0.05),
-                             ("GC +10 points, both flanks", "gc_up", 0.10),
-                             ("GC -5 points, both flanks", "gc_down", 0.05),
-                             ("GC -10 points, both flanks", "gc_down", 0.10),
-                             ("order shuffled, composition kept", "shuffle", 0.0),
-                             ("5% of bases swapped, GC kept", "swap_same_gc", 0.05),
-                             ("20% of bases swapped, GC kept", "swap_same_gc", 0.20)):
+    for name, kind, frac in EDITS:
         seed = zlib.crc32(name.encode())
         r2 = np.random.default_rng(seed)
         e = idx.copy()

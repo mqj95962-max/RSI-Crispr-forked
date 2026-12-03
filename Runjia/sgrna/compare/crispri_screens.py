@@ -36,6 +36,34 @@ Three things follow that are not accuracy numbers.
 
     python -m sgrna.compare.crispri_screens --agreement
     python -m sgrna.compare.crispri_screens --strand
+
+Run:
+    ./run_ext.sh sgrna.compare.crispri_screens                          # the bare command is `--agreement`
+    ./run_ext.sh sgrna.compare.crispri_screens --agreement
+    ./run_ext.sh sgrna.compare.crispri_screens --strand
+    ./run_ext.sh sgrna.compare.crispri_screens --family-a [SCREEN ...]  # slow: featurises each screen once, then cross-validates up to 16 combinations per screen
+
+Flags:
+    --agreement         Spearman correlation of the log2 fold change between each pair of the three screens over the guides they share (matched by sequence),
+                        for all genes, essential genes and non-essential genes (a subset with fewer than 50 shared guides is skipped), plus one row per screen
+                        with its label spread; runs also when none of the three flags is given
+    --strand            for each screen and each of the same three gene subsets: Spearman of the coding-strand indicator with the log2 fold change, the mean
+                        log2 fold change and the guide count on and off the coding strand, and Spearman of the distance to the start codon with the log2 fold
+                        change (the coding-strand correlation is blank when every guide of the subset has the same strand value, which the code notes for Wang's
+                        library)
+    --family-a [SCREEN ...]   re-run Cui's family A test on other screens: SCREEN is `Rousset`, `Cui` or `Wang` (keys of `FILES`; default when the flag is given
+                              without a name: Rousset and Wang). Each screen's guides are located in NC_000913.2 and featurised once (cached), then four arms
+                              (base, base+a_flank, base+strand, base+strand+a_flank) are cross-validated with seeds 41, 42, 43 on four subsets (all genic guides
+                              and essential genes, both grouped by gene; essential genes grouped by 100 kb block; non-essential genes grouped by gene; a subset
+                              with fewer than 500 guides is skipped); each screen's call rewrites the result file with that screen's rows only, so after several
+                              screens the file holds the last one named
+
+Reads:   external_data/crispri_screens/E75_Rousset.tsv, E18_Cui.tsv, Wang_dataset.tsv (the Barquist et al. tables); `--family-a` also the E. coli genome and its
+         protospacer index (through `sgrna.build.genome`), data/interim/crispri_screens/<screen>/X.npy and meta.json (the feature cache, built if absent), and
+         the per-fold checkpoints it resumes from
+Writes:  results/crispri_screen_agreement.csv, results/crispri_screen_strand.csv, results/crispri_screen_family_a.csv (all three in the main project's results/,
+         `config.RESULTS`, which `run_ext.sh` does not redirect); `--family-a` also data/interim/crispri_screens/<screen>/X.npy and meta.json and one checkpoint
+         `folds_cris_<screen>_<hash of the subset>_<arm>.csv` per arm and subset in the same results/
 """
 
 from __future__ import annotations
@@ -199,8 +227,7 @@ def build(name: str, force: bool = False, verbose: bool = True):
     """
     import json
 
-    from ..build import featurise, genome
-    from ..features import a_flank
+    from .cui_screen import cut_and_featurise, locate_unique
 
     cache = config.INTERIM / "crispri_screens" / name
     cache.mkdir(parents=True, exist_ok=True)
@@ -210,39 +237,13 @@ def build(name: str, force: bool = False, verbose: bool = True):
 
     d = load(name).drop_duplicates("guide").reset_index(drop=True)
     d["guide"] = d["guide"].str.upper()
-    g = genome.load_genome()
-    seqs, lefts, strands = genome.protospacer_sites()
-    counts = pd.Series(seqs).value_counts()
-    site = {s: (l, t) for s, l, t in zip(seqs, lefts, strands)}
-    d["n_sites"] = d["guide"].map(counts).fillna(0).astype(int)
-    found = d[d["n_sites"] == 1].reset_index(drop=True)
+    d, found, site, g = locate_unique(d)
     if verbose:
         print(f"  {name}: {len(found):,} of {len(d):,} located uniquely "
               f"({int((d['n_sites'] == 0).sum()):,} not found, "
               f"{int((d['n_sites'] > 1).sum()):,} multi-copy)", flush=True)
 
-    rows = []
-    for s in found["guide"]:
-        left, st = site[s]
-        ctx = genome.guide_context(int(left), int(left) + 19,
-                                   "+" if st == 1 else "-", FLANK, g)
-        rows.append((ctx["upstream"], ctx["pam"], ctx["downstream"],
-                     "+" if st == 1 else "-", int(left)))
-    found[["upstream", "pam", "downstream", "strand", "left"]] = pd.DataFrame(
-        rows, index=found.index)
-    found["protospacer"] = found["guide"]
-    found[config.ID_COL] = found["guide"]
-    found["located"] = True
-    found["right"] = found["left"] + 19
-
-    base, base_names = featurise.matrix(found["protospacer"].tolist(),
-                                        verbose=verbose)
-    block = a_flank.build(found).set_index(config.ID_COL).reindex(
-        found["protospacer"])
-    vals = block.to_numpy(dtype=np.float32)
-    keep = ~np.all(np.isnan(vals), axis=0)
-    X = np.hstack([np.asarray(base, dtype=np.float32), vals[:, keep]])
-    names = list(base_names) + [c for c, k in zip(block.columns, keep) if k]
+    X, names, base_names = cut_and_featurise(found, site, g, FLANK, verbose)
 
     np.save(x_path, X)
     meta_path.write_text(json.dumps(dict(

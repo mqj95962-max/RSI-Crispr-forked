@@ -11,6 +11,23 @@ agreement; -0.20 is the published matrix's target-GC correlation and -0.147 the 
 A check that fails here is a number in the paper that its file does not support; the paper value is left as written.
 Quantities taken from outside the repository (replicate correlations 0.71 to 0.77 of Haeussler et al., the field's "about 0.7" of
 Konstantakos et al.) are not checked; the values derived from them by arithmetic are.
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_numbers_B      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `paper_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ceiling_parametric.csv, compact_model_accuracy.csv, compact_model_shap_columns.csv,
+         compact_model_stability.csv, curated_ceiling.json, eukaryote_contrast_g_minus_t.csv, eukaryote_map_pairs.csv, eukaryote_orientation.csv,
+         family_a_at_tuned_summary.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, human_baseline.csv, interp_compare_cross_model.csv,
+         interp_compare_faithfulness.csv, kingdom_transfer_boot.csv, mechanism_position_base.csv, mechanism_position_base_compare.csv, representation.csv,
+         representation_headroom.csv, transfer.csv, transfer_model.csv, and `vs_crisprhal_{espcas9,wt}.csv` and `panel_{espcas9,wt}.csv`
+         data/interim/post_freeze/human/decoded.csv (the decoded human matrix, for the human target-GC correlation; that check returns NaN, and so fails, when
+         the file is absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of the paper's claims [20] to [28], [32] to [34] and [49] (group B: transfer, design rules across kingdoms, the label's
+  ceiling, interpretability); labels start "paper B: ".
 """
 from __future__ import annotations
 
@@ -151,11 +168,11 @@ def run(chk):
         float(fa.loc["tuning gain (d099x - champion) on base", "delta"]), 0.003, 3)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [28] tuned SLICER (XGBoost d099x) against crisprHAL 2's released weights on crisprHAL 2's own train/test splits
+    # [28] tuned FACER (XGBoost d099x) against crisprHAL 2's released weights on crisprHAL 2's own train/test splits
     for split, tag, d, lo, hi in (("espcas9", "eSpCas9 (47,591 train / 11,898 test)", 0.0286, 0.0239, 0.0331),
                                   ("wt", "SpCas9 (26,830 train / 6,737 test)", 0.0226, 0.0139, 0.0314)):
         v = pd.read_csv(OUT / f"vs_crisprhal_{split}.csv").set_index("arm").loc["tuned XGBoost (d099x)"]
-        chk(P + f"[28] tuned SLICER minus crisprHAL 2, rho, {tag}", float(v["diff"]), d, 4)
+        chk(P + f"[28] tuned FACER minus crisprHAL 2, rho, {tag}", float(v["diff"]), d, 4)
         chk(P + f"[28] ... lower bound, {tag}", float(v["lo"]), lo, 4)
         chk(P + f"[28] ... upper bound, {tag}", float(v["hi"]), hi, 4)
         pn = pd.read_csv(OUT / f"panel_{split}.csv").set_index("arm").loc["tuned XGBoost"]
@@ -178,8 +195,8 @@ def run(chk):
     # [33] sensitivity-n, 1 to 6 blocks removed; crisprHAL 2's own WT-SpCas9 split, 100 test guides, shipped models
     fz = pd.read_csv(OUT / "interp_compare_faithfulness.csv")
     fz = fz[~fz.shuffled_control].groupby("model").pearson.agg(["min", "max"])
-    chk(P + "[33] sensitivity-n, SLICER (shipped), lowest over the block counts", float(fz.loc["SLICER (shipped)", "min"]), 0.96, 2)
-    chk(P + "[33] sensitivity-n, SLICER (shipped), highest over the block counts", float(fz.loc["SLICER (shipped)", "max"]), 0.97, 2)
+    chk(P + "[33] sensitivity-n, FACER (shipped), lowest over the block counts", float(fz.loc["FACER (shipped)", "min"]), 0.96, 2)
+    chk(P + "[33] sensitivity-n, FACER (shipped), highest over the block counts", float(fz.loc["FACER (shipped)", "max"]), 0.97, 2)
     chk(P + "[33] sensitivity-n, crisprHAL 2, lowest over the block counts", float(fz.loc["crisprHAL 2", "min"]), 0.86, 2)
     chk(P + "[33] sensitivity-n, crisprHAL 2, highest over the block counts", float(fz.loc["crisprHAL 2", "max"]), 0.88, 2)
 
@@ -193,8 +210,8 @@ def run(chk):
     # ------------------------------------------------------------------------------------------------------------------------------
     # [49] the two models' guide maps (position x base substitution maps, WT-SpCas9 split)
     cm = pd.read_csv(OUT / "interp_compare_cross_model.csv").set_index(["a", "b"]).spearman
-    chk(P + "[49] crisprHAL 2 against SLICER (shipped), substitution maps", float(cm[("crisprHAL 2", "SLICER (shipped)")]), 0.97, 2)
-    chk(P + "[49] crisprHAL 2 against SLICER-104, substitution maps", float(cm[("crisprHAL 2", "SLICER-104")]), 0.97, 2)
+    chk(P + "[49] crisprHAL 2 against FACER (shipped), substitution maps", float(cm[("crisprHAL 2", "FACER (shipped)")]), 0.97, 2)
+    chk(P + "[49] crisprHAL 2 against FACER-104, substitution maps", float(cm[("crisprHAL 2", "FACER-104")]), 0.97, 2)
 
 
 def _human_target_gc():

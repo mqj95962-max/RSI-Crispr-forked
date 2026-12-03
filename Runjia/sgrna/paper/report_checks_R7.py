@@ -12,6 +12,36 @@ results/ (`config.RESULTS`); Jacky's orientation tables from `RSI-Crispr/Jacky/o
 on this machine is skipped with a message, never adjusted.
 
 `run(chk)` is called by `verify_numbers` through `paper_numbers`, and the harness at the bottom runs the module alone.
+
+Run:
+    ./run_ext.sh sgrna.paper.report_checks_R7      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` runs the same checks through `report_numbers.run`, so `./run_audit.sh` covers them.
+
+Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv, ablation_grouped.csv, ablation_jper.csv, ablation_jper_joint.csv,
+         ablation_main.csv, ablation_shape_joint.csv, additivity_reduced.csv, ceiling.json, chi_sites.csv, cohort_groups.csv, cost_panel.csv,
+         crisprhal_matched_folds.csv, crisprhal_rerun.csv, crisprhal_tuned_folds.csv, crisprhal_wide_window.csv, curated_ceiling.json, curated_ladder.csv,
+         curated_models.csv, d_mechanics_reconstructibility.csv, dissection_supercoiling.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv,
+         final_eval_metric_bootstrap.csv, gc_strata_corr.csv, gc_strata_corr_curated.csv, human_additivity_twin_summary.csv, interp_sensitivity_n.csv,
+         interpret_depth.csv, kmer_order_paired.csv, mix_cat_stage1.csv, mix_lgb_stage1.csv, mix_residual_corr.csv, model_comparison.csv, no_information.csv,
+         permutation_floors.csv, recoverability_percolumn.csv, recoverability_trend.csv, redescription_family_split.csv, redescription_folds.csv,
+         redescription_nonlinear.csv, redescription_random.csv, redescription_taxonomy.csv, replicate_weight.csv, replicate_weight_raw.csv, sealed_holdout.csv,
+         selector_audit.csv, selector_comparison.csv, selector_control.csv, selector_grid.csv, selector_redundancy.csv, shift_null.csv, their_split_facer.csv, tune_external.csv,
+         tune_fullcv.csv, tune_stage2.csv, tuning.csv, txn_interactions.csv, vs_crisprhal_wt.csv, window_robustness.csv, xgb_knobs.csv, xgb_knobs_verify.csv
+         the main project's results/ (`config.RESULTS`): folds_shift_baseline.csv, ablation_nfeat600.csv, ablation_nfeat1200.csv (a check is skipped when its
+         file is absent)
+         data/interim/guide_index.csv, curated_guide_index.csv, expanded_meta.json and, when present, the cached matrix base_X.npy, base_meta.json;
+         external_data/crisprHAL/data/ (WT-SpCas9 and eSpCas9 files) and
+         external_data/crisprHAL/rawData/E_coli_WTSpCas9_counts.tsv (the replicate counts; skipped when absent); the audit's hooks `_b_numbers`,
+         `_shifted_block`, `load_base`, `load_block`, `load_groups`, `load_dataset` and `tune_ecoli`;
+         RSI-Crispr/Jacky/orientation-controls/results/intergenic_orientation_controls_delta_ci.csv and intergenic_orientation_delta_ci.csv (a teammate's
+         tables; skipped when absent)
+Writes:  nothing
+
+Provides: `run(chk)` makes the checks of Appendix A (the permutation floor, the texture-preserving null, the negative control from the source experiment,
+  grouped cross-validation, matching and instruments, orientation controls, what the comparison on their splits holds equal, the reconstructibility probe, the
+  attenuation ceiling, the inventory of nulls) and of Appendix B up to 'Why rho, and why R2' (search effort, the knob sweep, the human baseline, recoverability
+  and re-description, Chi sites, cost spread, the second gene split); labels start "report R7: ".
 """
 from __future__ import annotations
 
@@ -116,9 +146,9 @@ def run(chk):
     print("report R7: Appendix A, matching and instruments")
     ww = pd.read_csv(RES / "crisprhal_wide_window.csv")
     w256 = ww[(ww.model == "crisprHAL 2") & (ww.batch == 256)].set_index("input_nt").spearman
-    sl = ww[ww.model == "SLICER"].set_index("arm").spearman
-    chk(P + "equal DNA, fold 1: crisprHAL 2 minus SLICER at their 378 nt span", float(w256.loc[378] - sl["matched"]), 0.023, 3)
-    chk(P + "equal DNA, fold 1: SLICER minus crisprHAL 2 at +-1,000 nt (crisprHAL 2 at 2,023 nt)", float(sl["full_flank"] - w256.loc[2023]), 0.065, 3)
+    sl = ww[ww.model == "FACER"].set_index("arm").spearman
+    chk(P + "equal DNA, fold 1: crisprHAL 2 minus FACER at their 378 nt span", float(w256.loc[378] - sl["matched"]), 0.023, 3)
+    chk(P + "equal DNA, fold 1: FACER minus crisprHAL 2 at +-1,000 nt (crisprHAL 2 at 2,023 nt)", float(sl["full_flank"] - w256.loc[2023]), 0.065, 3)
     gc = pd.read_csv(RES / "gc_strata_corr_curated.csv").set_index("stratum")
     chk(P + "flank GC (+-500 nt mean) against the label, curated, marginal", float(gc.loc["all", "rho_flank"]), 0.176, 3)
     chk(P + "... partial, target GC held fixed", float(gc.loc["all", "rho_flank_partial_overall"]), 0.221, 3)
@@ -169,7 +199,7 @@ def run(chk):
     rr = pd.read_csv(RES / "crisprhal_rerun.csv").query("arm == 'their_split'").iloc[0]
     chk(P + "re-run of crisprHAL 2 on their WT-SpCas9 files, seed 41, rho", float(rr.spearman), 0.6940, 4)
     chk(P + "... rows of the validation file", float(rr.n_val), 6749, 0)
-    chk(P + "frozen SLICER on their WT-SpCas9 split minus our re-run of their model", float(pd.read_csv(RES / "their_split_slicer.csv").spearman.iloc[0] - rr.spearman), 0.006, 3)
+    chk(P + "frozen FACER on their WT-SpCas9 split minus our re-run of their model", float(pd.read_csv(RES / "their_split_facer.csv").spearman.iloc[0] - rr.spearman), 0.006, 3)
 
     print("report R7: Appendix A, reconstructibility probe and equivalence bounds")
     rc = pd.read_csv(RES / "d_mechanics_reconstructibility.csv").oof_r2_from_mono_di.to_numpy()
@@ -189,7 +219,7 @@ def run(chk):
     chk(P + "guide-only 22 columns over the curated base (no_information.csv)", float(ni["guide_only"]), 0.011, 3)
     chk(P + "flank-only 8 columns", float(ni["flank_only"]), 0.097, 3)
     fe = pd.read_csv(RES / "final_eval_espcas9.csv").set_index("arm").loc["difference"]
-    chk(P + "eSpCas9, frozen SLICER minus crisprHAL 2: rho difference", float(fe.spearman), 0.0021, 4)
+    chk(P + "eSpCas9, frozen FACER minus crisprHAL 2: rho difference", float(fe.spearman), 0.0021, 4)
     chk(P + "... interval lower end", float(fe.ci_lo), -0.0031, 4)
     chk(P + "... interval upper end (smallest margin)", float(fe.ci_hi), 0.0072, 4)
     mb = pd.read_csv(RES / "final_eval_metric_bootstrap.csv").set_index("metric")
@@ -199,7 +229,7 @@ def run(chk):
         chk(P + f"eSpCas9 metric bootstrap: {m}, upper", float(mb.loc[m, "ci_hi"]), hi, dec)
     chk(P + "eSpCas9 pick-percentile interval width, percentile points", float(mb.loc["pick_pct", "ci_hi"] - mb.loc["pick_pct", "ci_lo"]), 22, 0)
     wt_ = pd.read_csv(PF / "vs_crisprhal_wt.csv").set_index("arm").loc["champion"]
-    chk(P + "WT-SpCas9 split (6,737 test guides), frozen SLICER minus crisprHAL 2: rho difference", float(wt_["diff"]), 0.0039, 4)
+    chk(P + "WT-SpCas9 split (6,737 test guides), frozen FACER minus crisprHAL 2: rho difference", float(wt_["diff"]), 0.0039, 4)
     chk(P + "... interval lower end", float(wt_.lo), -0.0047, 4)
     chk(P + "... interval upper end (smallest margin, outside +-0.01)", float(wt_.hi), 0.0124, 4)
     chk(P + "... the pre-declared-in-code margin of final_eval_espcas9.csv", float(fe.margin), 0.01, 2)
@@ -281,6 +311,25 @@ def run(chk):
     chk(P + "... penalised rho", float(sr.loc["mrmr", "spearman"]), 0.7068, 4)
     chk(P + "... binary columns, penalised", float(sr.loc["mrmr", "binary_cols"]), 175, 0)
     chk(P + "... binary columns, top-k", float(sr.loc["gain_top_k", "binary_cols"]), 146, 0)
+    sg = pd.read_csv(RES / "selector_grid.csv")                # the selector's depth and trees, through the tuned model (tuning/selector_grid.py)
+
+    def _sg_gain(stage):                                       # per fold: rho of each cell minus rho of the baseline selector (depth 4, 300 trees) on the same fold
+        w = sg[sg.stage == stage].pivot_table(index=["seed", "fold"], columns="cell", values="rho")
+        return w.sub(w["d4t300"], axis=0)
+    g1, g2 = _sg_gain(1), _sg_gain(2)
+    chk(P + "selector grid: cells of stage 1 (6 depths x 6 tree counts, and three reseeds of the baseline selector)", float(g1.shape[1]), 39, 0)
+    chk(P + "... best cell (depth 3, 1,000 trees), gain over depth 4 / 300 trees, 5 folds of seed 41", float(g1["d3t1000"].mean()), 0.0021, 4)
+    chk(P + "... folds of the five ahead", float((g1["d3t1000"] > 0).sum()), 5, 0)
+    chk(P + "... the same cell on 15 folds of seeds 42 to 44", float(g2["d3t1000"].mean()), -0.0002, 4)
+    lo, hi = _boot_ci(g2["d3t1000"].to_numpy())
+    chk(P + "... its 95% interval, lower end", float(lo), -0.0014, 4)
+    chk(P + "... upper end", float(hi), 0.0009, 4)
+    chk(P + "... depth 2, 2,000 trees, 15 folds", float(g2["d2t2000"].mean()), -0.0003, 4)
+    chk(P + "... depth 5, 200 trees, 15 folds", float(g2["d5t200"].mean()), -0.0005, 4)
+    chk(P + "... noise floor: the largest gain of the baseline selector refitted with another random seed", float(g1[["d4t300r100", "d4t300r200", "d4t300r300"]].mean().abs().max()), 0.0004, 4)
+    chk(P + "... weakest selector (depth 2, 100 trees), gain", float(g1["d2t100"].mean()), -0.0359, 4)
+    chk(P + "... columns it gives any gain, of the 450 the tuned model takes", float(sg[(sg.stage == 1) & (sg.cell == "d2t100")].n_nonzero.mean()), 75, 0)
+    chk(P + "... strongest selector (depth 8, 2,000 trees), gain", float(g1["d8t2000"].mean()), -0.0140, 4)
     ko = pd.read_csv(RES / "kmer_order_paired.csv").pivot_table(index=["seed", "fold"], columns="arm", values="spearman")
     chk(P + "guide tetramers on top of trimers, published matrix, paired by fold, mean difference (kmer_order_paired.csv)",
         float((ko[ko.columns[-1]] - ko["mono+di+tri"]).mean()), -0.0028, 4)
@@ -467,10 +516,10 @@ def run(chk):
 
     print("report R7: Appendix B, cost spread")
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
-    chk(P + "cost: SLICER CPU-seconds per fold", float(cp.loc["SLICER, as published", "cpu_seconds"]), 65.8, 1)
+    chk(P + "cost: FACER CPU-seconds per fold", float(cp.loc["FACER, as published", "cpu_seconds"]), 65.8, 1)
     chk(P + "cost: crisprHAL 2 CPU-seconds per fold (hand-entered in cost.py)", float(cp.loc["crisprHAL 2, published", "cpu_seconds"]), 10000, 0)
-    chk(P + "cost: ratio", float(cp.loc["SLICER, as published", "ratio_cpu_seconds"]), 152, 0)
-    chk(P + "cost: CPU-seconds per wall-second, SLICER", float(cp.loc["SLICER, as published", "cpu_per_wall"]), 4.8, 1)
+    chk(P + "cost: ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
+    chk(P + "cost: CPU-seconds per wall-second, FACER", float(cp.loc["FACER, as published", "cpu_per_wall"]), 4.8, 1)
     chk(P + "cost: ... crisprHAL 2", float(cp.loc["crisprHAL 2, published", "cpu_per_wall"]), 7.9, 1)
     chk(P + "cost: crisprHAL 2 wall-seconds x CPU per wall-second", float(cp.loc["crisprHAL 2, published", "wall_seconds"] * cp.loc["crisprHAL 2, published", "cpu_per_wall"]), 10000, -1)
     xg = cm.set_index("model")

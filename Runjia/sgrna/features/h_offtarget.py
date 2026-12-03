@@ -34,6 +34,22 @@ eng.offt.le3               sites within 3 mismatches
 eng.offt.min_mismatch      distance to the closest non-self site
 eng.offt.weighted_burden   sum of 1/4^k over near-cognate sites
 eng.offt.multi_copy        does the protospacer occur more than once
+
+Run:
+    ./run_ext.sh sgrna.build.build_features --families h_offtarget                    # builds this family for the 13,880 published guides (about two minutes)
+    ./run_ext.sh sgrna.build.build_features --cohort curated --families h_offtarget   # the same for the 33,567 curated guides
+
+Library: no command line; `build` is called through `REGISTRY` by `sgrna.build.build_features`, which loads the guide index, refuses a block with no
+  populated column and saves it. Each guide is compared with every NGG-flanked genomic protospacer (`sgrna.build.genome.protospacer_sites`,
+  both strands), counting mismatches over the 20 nt (up to 4) and, separately, sites whose 12 PAM-proximal nucleotides (`SEED_LENGTH`) match exactly. A guide
+  whose protospacer is not 20 nt or contains an N gets NaN in every column.
+
+Reads:   data/interim/guide_index.csv (protospacer); data/reference/NC_000913.2.fasta (through `sgrna.build.genome`)
+Writes:  data/interim/features/h_offtarget.csv (one row per sgRNAID; columns `eng.offt.copies`, `mm1` to `mm4`, `seed_exact_mm1` to `seed_exact_mm4`, `le3`,
+         `min_mismatch`, `weighted_burden`, `multi_copy`)
+
+Provides: `build(index, verbose=True)` returns the family-H DataFrame; `main()` is the bare command. Called through `REGISTRY` by `sgrna.build.build_features`
+  and `sgrna.compare.strand`; no module imports it by name.
 """
 
 from __future__ import annotations
@@ -43,7 +59,6 @@ import pandas as pd
 
 from .. import config
 from ..build import genome
-from ..io_utils import save_block
 
 PREFIX = "eng.offt"
 
@@ -112,21 +127,3 @@ def build(index: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     )
     out[f"{PREFIX}.multi_copy"] = np.where(ok, (counts[:, 0] > 1).astype(int), np.nan)
     return out
-
-
-def main() -> None:
-    from ..io_utils import load_guide_index
-
-    idx = load_guide_index()
-    block = build(idx)
-    path = save_block(block, "h_offtarget")
-    print(f"h_offtarget: {block.shape[0]:,} rows x {block.shape[1] - 1:,} features -> {path}")
-    print(f"  multi-copy guides: {int(np.nansum(block[f'{PREFIX}.multi_copy'])):,}")
-    print(
-        "  median distance to the nearest other NGG site: "
-        f"{np.nanmedian(block[f'{PREFIX}.min_mismatch']):.0f} mismatches"
-    )
-
-
-if __name__ == "__main__":
-    main()

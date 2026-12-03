@@ -1,4 +1,4 @@
-"""BoostMEC, the closest published design to SLICER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.3 times SLICER's default model) and, retrained on the E. coli cohort as its authors trained it, reaches rho 0.620 with its released hyperparameters and 0.623 after its own search, 0.087 below SLICER's default model with the released ones.
+"""BoostMEC, the closest published design to FACER, scores a guide in 3.07 ms at a batch of 100 on one thread (42.3 times FACER's default model) and, retrained on the E. coli cohort as its authors trained it, reaches rho 0.620 with its released hyperparameters and 0.623 after its own search, 0.087 below FACER's default model with the released ones.
 
 BoostMEC (Zarate et al., 2022, BMC Bioinformatics 23:446) is LightGBM on 149 engineered sequence features, chosen for interpretability; it reports no run time, memory or model size. Its repository
 (github.com/oazarate/BoostMEC, commit cdf190c, cloned to `external_data/BoostMEC/repo`; nothing in it is executed here, only read) holds the released model (`model/model.txt`) and `model/rules.rds`, the
@@ -19,16 +19,16 @@ part writes into `results/`:
     oracle          the two worked examples of Supplementary Tables S2 and S3 (published predictions 49.53 and 28.42)                                  boostmec_oracle.csv
     size            trees, leaves and bytes of the released file                                                                                      model_size.csv
     inference       raw 30-mer to score on one thread, batches of 1, 100 and 10,000 with 300, 60 and 15 repeats, as `cost_repeats.py`                  cost_repeats_inference.csv
-    fit             fits on the 26,853 training guides of fold 1 of SLICER's cost folds, wall and CPU seconds: 'final fit' is the refit alone, 'with its tree count' adds the ten-fold cross-validation that fixes
+    fit             fits on the 26,853 training guides of fold 1 of FACER's cost folds, wall and CPU seconds: 'final fit' is the refit alone, 'with its tree count' adds the ten-fold cross-validation that fixes
                     the number of trees (its ten fits run in parallel; the CPU seconds are their sum)                                                  cost_repeats_fit.csv
 
-  retrained as its authors trained it   on the curated E. coli cohort with SLICER's folds (five-fold cross-validation with whole genes held out, three seeds; the 20-mer alone scores 0.547 and SLICER's default model 0.707 on these folds)
+  retrained as its authors trained it   on the curated E. coli cohort with FACER's folds (five-fold cross-validation with whole genes held out, three seeds; the 20-mer alone scores 0.547 and FACER's default model 0.707 on these folds)
     released        the released hyperparameters (learning rate 0.00989607, 701 leaves, depth 12, 203 rows per leaf, 48.3% of columns per tree, L2 1.4826, 343 bins; row subsampling off) and the tree count by their
                     rule: ten-fold cross-validation with the same folds each time, tree limit 7,000, early stopping after 10 rounds, the final model on all the training data with the average tree count          boostmec_released.csv
     search          their Bayesian optimisation (10 initial points and 100 rounds, each set scored by the mean squared error of that ten-fold cross-validation) on the development genes of the SpCas9 screen (70% of
-                    genes, the split SLICER's tuned settings were searched on), the final model scored on the 30% of genes held out of every search. The ranges are mine: Supplementary Table S4 holds only the optimum.
+                    genes, the split FACER's tuned settings were searched on), the final model scored on the 30% of genes held out of every search. The ranges are mine: Supplementary Table S4 holds only the optimum.
                     The optimiser is a Gaussian process with a Matern 5/2 kernel and the upper-confidence-bound rule at kappa 2.576, the rBayesianOptimization default, written with scikit-learn          boostmec_searched.csv, boostmec_search_trace.csv
-    compare         the searched arm against SLICER's default and tuned models on those genes, bootstrapped over genes                                 boostmec_vs_slicer_confirm.csv
+    compare         the searched arm against FACER's default and tuned models on those genes, bootstrapped over genes                                 boostmec_vs_facer_confirm.csv
     report          prints the two arms
 
 The 149 features (`model/featurize-dataset.R` and `model/boostmec-pipeline.py`), from the 30-mer (4 nt before the guide, the 20-nt guide, the 3-nt PAM, 3 nt after): two RNAfold minimum free energies (the 20-nt guide,
@@ -42,6 +42,34 @@ Timings follow `cost_repeats.py`: one thread, the load average beside every conf
     ./run_ext.sh sgrna.compare.boostmec oracle                 # or: size, inference, fit
     ./run_ext.sh sgrna.compare.boostmec check                  # or: inspect, time [--reps 5 5 3], stages, rnafold, cohort
     ./run_ext.sh sgrna.compare.boostmec released [--seeds 41 42 43]            # or: search, compare, report
+
+Run:
+    ./run_ext.sh sgrna.compare.boostmec PART [--seeds N ...] [--features {shipped,python}] [--reps N N N]  # the three lines above are this command with different parts
+
+Flags:
+    PART                one of `released`, `time` or a key of `PARTS` (positional, required): oracle, size, inference, fit, inspect, check, stages, rnafold,
+                        cohort, search, compare, report. The table above says what each part computes and which file it writes; `released` is the retraining arm
+                        with the released hyperparameters and `time` is the whole-pipeline timing in the image (`boostmec_shipped_timings.csv`).
+    --seeds N [N ...]   `released` only: the seeds of the five-fold whole-gene cross-validation (default 41 42 43); no other part reads it (`search` uses its
+                        own seed 2026 and confirms with seeds 41, 42, 43)
+    --features NAME     `released`, `search` and `fit`, the parts that call `build`: `shipped` takes the 149 features from the authors' own pipeline's output on
+                        the cohort, `python` recomputes them with `features` (choices shipped, python; default none, which keeps the module's setting: the
+                        environment variable `BOOSTMEC_FEATURES`, and `shipped` when that is unset)
+    --reps N N N        `time` only: how many times to run the whole pipeline at batches of 10, 100 and 10,000 guides (default 5 5 3); no other part reads it
+                        (`fit` always repeats 5 times)
+    environment variable BOOSTMEC_FEATURES   the same switch as `--features` (default shipped); `--features` overrides it, and any value other than `shipped`
+                        makes `build` compute the Python features
+    environment variable OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, VECLIB_MAXIMUM_THREADS, MKL_NUM_THREADS   set to 1 by the module itself when the part is
+                        `inference`, so that the timing is single-threaded
+
+Reads:   data/interim/expanded_X.npy and expanded_meta.json (the curated E. coli cohort and its labels), data/interim/curated_guide_index.csv (the flanks that
+         complete each 30-mer); external_data/BoostMEC/repo/model/ (model.txt, rules.rds, the pipeline scripts); external_data/BoostMEC/work/ (inputs and
+         outputs of the container runs, e.g. cohort-with-features.csv); `search` and `compare` also read data/interim/features/a_flank_curated.csv,
+         results/tune_stage2.csv and the held-out predictions data/interim/post_freeze/tune/conf_*.npy of `sgrna.tuning.tune_ecoli`
+Writes:  results/boostmec_{oracle,released,searched,search_trace,vs_facer_confirm}.csv and results/boostmec_shipped_{check,timings,stages,rnafold,cohort}.csv and
+         results/boostmec_shipped_image.txt (the part-to-file table above gives the names), results/model_size.csv, results/cost_repeats_inference.csv and
+         results/cost_repeats_fit.csv (only the BoostMEC rows are replaced), data/interim/post_freeze/tune/conf_boostmec_searched_s{seed}.npy (the held-out
+         predictions of the searched arm, seeds 41-43), and the inputs and logs of the container runs in external_data/BoostMEC/work/
 """
 from __future__ import annotations
 
@@ -279,12 +307,12 @@ def search(n_init=10, n_iter=100, seed=2026) -> None:
 
 
 def compare(B=1000) -> None:
-    """The searched arm against SLICER's default and tuned models on the same held-out genes (their saved predictions, three seeds), bootstrapped over genes as `tune_ecoli.confirm` does."""
+    """The searched arm against FACER's default and tuned models on the same held-out genes (their saved predictions, three seeds), bootstrapped over genes as `tune_ecoli.confirm` does."""
     from ..tuning import tune_ecoli as T
 
     co = T.Cohort()
     sel = T.selected()
-    arms = {"SLICER default": ("champion", int(sel.loc["champion", "k"])), "SLICER tuned": ("d099x", int(sel.loc["d099x", "k"]))}
+    arms = {"FACER default": ("champion", int(sel.loc["champion", "k"])), "FACER tuned": ("d099x", int(sel.loc["d099x", "k"]))}
     preds = {a: np.array([np.load(INTERIM / "tune" / f"conf_{nm}_k{k}_s{sd}.npy") for sd in (41, 42, 43)]) for a, (nm, k) in arms.items()}
     preds["BoostMEC, its search"] = np.array([np.load(INTERIM / "tune" / f"conf_boostmec_searched_s{sd}.npy") for sd in (41, 42, 43)])
     y, g = co.y[co.conf], co.g[co.conf]
@@ -295,7 +323,7 @@ def compare(B=1000) -> None:
         rows.append(dict(arm=a, n_guides=len(y), rho=point[a], rho_lo=np.percentile(bs[a], 2.5), rho_hi=np.percentile(bs[a], 97.5), boostmec_minus_arm=point["BoostMEC, its search"] - point[a],
                          diff_lo=np.percentile(d, 2.5), diff_hi=np.percentile(d, 97.5)))
     out = pd.DataFrame(rows)
-    out.to_csv(OUT / "boostmec_vs_slicer_confirm.csv", index=False)
+    out.to_csv(OUT / "boostmec_vs_facer_confirm.csv", index=False)
     print(out.round(4).to_string(index=False))
 
 
