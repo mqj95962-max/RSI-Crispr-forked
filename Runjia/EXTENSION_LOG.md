@@ -2918,3 +2918,246 @@ mirror has never touched. Two things in it were untracked by `.gitignore` and ex
 `archive/from-shared-clone/` in the project rather than deleted: `ecoli models comparison/` (45 files, 40 MB -- the fitted
 selectors, champions and per-seed results of the four August model families, regenerable from
 `archive/baseline_ecoli_sgRNA_model.py`) and an 11 MB `ecoli_genome.gb`.
+
+## 76. `PAPER_EDITS.md` holds only what the paper still needs, and the old copier is deleted (7 Dec; the user: "delete it. also, take out sections of paper_edits that have already been completed")
+
+**`sync_to_shared.sh`** is gone from the project root. `mirror_to_shared.py` replaced it on 27 November (section 42) and the copy
+at the root was the last thing pointing at the old way of working -- the shared repository nested inside the working folder, a
+copier that wrote stale mirrors and never deleted. Two documents described it and now describe the mirror instead: `CODE_MAP.md`
+where it names the supported tool, and the project's own root README (not in this repository), whose folder map still listed the
+script and the nested `RSI-Crispr/` clone that section 75 removed.
+
+**`PAPER_EDITS.md` went from 600 lines to 252.** Eleven sections whose defect no longer exists were taken out and replaced by one
+**Closed** table at the top of the file: for each, what it was about, what happened to it, and what -- if anything -- is still
+worth adding on its account. The entries removed are Part 1 entries 2 and 3, Part 2 entries 1, 2, 3, 5, 6, 8 and 9, the
+cell-level replacement list of Part 5 that has now been applied, and Parts 6 and 7, whose record of which marks came off and
+which cells changed lives in sections 73, 74 and 75 of this log. What stays is an entry for each of the nine live marks (Part 1
+entries 1, 4 and 5 and Part 2 entries 4, 7, 10, 11, 12, 13 and 14), the three defects that lost their mark but not their defect
+(Part 4), the consistency question nobody has marked (Part 3), and the two items of the replacement list that are still open:
+Table 7's third human design and the figure for the appendix's empty Figures heading.
+
+The entry numbers were **not** renumbered, because this log, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them;
+the gaps in the numbering are the closed entries, and the file says so. The pins in `paper_marks.py` for the four closed entries
+it covers (1, 5, 6 and 9) were kept and labelled `(closed)` so the figures behind the new table stay audited, which its docstring
+now explains.
+
+**A consequence of section 75, found while re-running the audit here.** Five audit modules read a teammate's files from
+`config.ROOT / "RSI-Crispr"` -- Jacky's orientation and cross-kingdom tables (R4, R5, R7, R8) and the teammate's human
+gene/random-partition folds `folds_hdisc_grp_*` (R5) -- and each of those checks is guarded by `if ... exists()`, documented as
+"skipped when absent". With the shared repository no longer checked out beside the fork, they are absent, so the audit now runs
+**4,287 checks instead of 4,351**: 64 teammate checks are skipped and nothing in the output says so. The audit is still green on
+everything it runs, and the numbers themselves are unchanged -- they are quoted in the report from the teammates' files and
+recomputed only when those files are there -- but a silent reduction in an audit is the kind of thing this project does not
+leave standing. Cloning the shared repository beside the fork restores them; whether to do that, keep a local-only copy of the
+ten or so CSVs at that path, or make the skip print a line of its own, is the user's call and is not decided here.
+
+## 77. The audit says when it skips, and `PAPER_EDITS.md` is cut to one entry per mark (7 Dec; the user: "do 1. also read through the report again and update paper edits to have the minimum necessary amount of information")
+
+**The notice.** Option 1 of the three at the end of section 76. `verify_numbers.main()` now prints, immediately above its totals,
+a NOTE whenever `<project root>/RSI-Crispr` is not checked out: that the teammates' files are absent, that every check reading
+them is skipped, which modules those are (Jacky's orientation and cross-kingdom tables in R4, R5, R7 and R8; the teammate's
+`folds_hdisc_grp_*` human partition folds in R5), how many checks that was when the notice was written, and the `git clone` that
+restores them. The guards themselves are unchanged -- they are `exists()` tests with a bare `continue`, and silence was the whole
+problem. Verified by running the audit: the NOTE prints above `4287 checks, 0 mismatches`.
+
+**The re-read.** Every ♄ in both live tabs was extracted from a fresh `read_doc` and matched against its entry: nine marks at
+22:05 on 7 December, five in the report tab (Table 11's first row, the sentence under Table 11, the Table 8 note, the Discussion's
+mechanism sentence, the Discussion's cross-kingdom sentence) and four in the appendix (E.4's shift sentence, Table 3.5, Table 3.6,
+F.5.1), which is exactly the nine the file accounts for. Two things the re-read corrected: the second Table 11 mark is on the
+**sentence under the table**, not the caption, which that entry's title had said; and Appendix E.4's sentence is missing its
+offset altogether -- it reads "shifted by  bp" -- which is now part of the entry. The three unmarked defects were confirmed still
+present word for word, and Table 10's row still reads "Untuned FACER".
+
+**The trim.** `PAPER_EDITS.md` goes from 252 lines to 195, and from four Parts to five headings: the nine marks, the unmarked
+defects that remain, the one thing to decide, what is still worth adding, and Closed. Each marked sentence now carries its quote,
+two or three sentences of what is wrong with the number that settles it, and one suggested wording -- the long alternative
+readings, the "not an error" asides and the history of each mark are gone, since the log holds the history and
+`PROGRESS_REPORT.md` holds the measurements. The entry numbers are still the original ones.
+
+## 78. The four marks whose defect was a missing number, fixed in the Doc (7 Dec; the user: "fix the number ones in the doc")
+
+The fifth exception to mark-only. Each of these was a sentence or a table that the project's own stored files could complete, so
+each was completed rather than marked, and the three that carried a ♄ lost it: **six marks remain, three in the report tab and
+three in the appendix**.
+
+| entry | what went into the Doc | recomputed from |
+|---|---|---|
+| Part 2, entry 4 (Table 3 note, already unmarked) | a sentence saying the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651**, transcription **+0.0455**, with a pointer to Appendix E.2 | `ablation_paper_folds_summary.csv`, `gain_same_selection`, which is the column Table 3's own Δ reports |
+| Part 2, entry 7 (Table 8 note) | a fourth row, *guide-derived baseline + Family A (settings fitted on human)*, Human → *E. coli* **-0.009** and no value in the other direction, and a sentence saying the sign change is not robust and that every value in the table is a point estimate without an interval | Jacky's `family_a_kingdom_transfer.csv`, arm `base+a_flank_human_fitted` (-0.009148; the three rows the table already had match it to the digit: -0.048872, -0.010132, 0.041768, 0.108320, 0.021971, 0.016511) |
+| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
+| Part 2, entry 13 (Appendix Table 3.5) | a Δρ column -- **+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata -- and, in the Results paragraph on protospacer GC, one sentence saying the gain is concentrated in AT-rich protospacers | `gc_strata_ablation.csv`, baseline against a_flank in each stratum |
+
+**The file for entry 7 had to be fetched back.** `family_a_kingdom_transfer.csv` is Jacky's, and it lived only in the shared
+repository that section 75 removed, so the number behind the new row could not be recomputed from this machine -- the audit's own
+NOTE (section 77) says as much. Rather than write an unverifiable figure into the paper, the file was fetched from the shared
+repository through the GitHub API into the session scratchpad, read there, and the Doc edit made only after the three rows the
+table already held were confirmed to the digit. Nothing was copied into either repository, and the audit still skips those checks.
+
+**Mechanics.** Two guarded batches per tab, index-based requests before any `replaceAllText` so the text edits could not shift a
+table start, and the inserted cells restyled to match their neighbours (`insertTableRow` and `insertTableColumn` leave cells on
+the document default: Times New Roman 12 and centred in the report's Table 8, Times New Roman with a bold header in the
+appendix's Table 3.5). A block diff of both live tabs shows the one new row, the one new column, the four changed paragraphs and
+nothing else. `PAPER_EDITS.md` is down to 142 lines: five entries for the six remaining marks, two unmarked defects, the one thing
+to decide, two things still worth adding, and fifteen Closed rows.
+
+**Both new paper numbers are pinned in the same edit that wrote them.** `paper_marks.py` entry 13 now recomputes all five strata
+of the new column, not only the two extremes (74 checks, 0 mismatches), and `report_checks_R5` gained a pin for Table 8's fourth
+row inside the guarded Jacky block, so it is recomputed whenever the shared repository is beside the fork and reported as skipped
+by section 77's NOTE when it is not. The pins of the entries this section closes (4, 10 and 13) stay where they are, labelled
+`(closed)` like 1, 5, 6 and 9 before them.
+
+## 79. Two markers in the Doc: ♄ for wrong, 🜸 for written from this side (7 Dec; the user: "never fix the wording ones, only mark them out. the report needs to be human written. if there's anything in the report/appendix that's AI-written, mark them with a 🜸. update paper_edits to only contain outstanding necessary changes and their explanations")
+
+**The standing rule, from here on.** Wording in the paper is never fixed from this side -- it is marked and left for a person,
+because the report has to read as human-written. Numbers, cells, rows and columns are still corrected in the Doc when the user
+asks for it; prose is not. The four edits of section 78 were made before the rule was stated, and the two of them that are prose
+are now marked rather than reverted, because reverting would throw away a correction the user asked for.
+
+**Every passage written into the live tabs from this side now carries 🜸** (U+1F738, alchemical marcasite), the way a wrong or
+questionable sentence carries ♄. Thirteen marks in twelve places, twelve in the report tab and one in the appendix: the Methods
+disclaimer (section 74), the Table 3 note sentence, Table 5's two "≈ 0" cells, the protospacer-GC sentence, Table 6's added row
+label, the two edits in the paragraph under Table 6, Table 8's added row label, the Table 8 note clause, the Discussion's
+mechanism clause, the two Discussion sentences on architecture (section 70), and the Δρ header of Appendix Table 3.5. The marker
+sits immediately before the words it covers, so a mark inside a sentence covers the clause and not the sentence. A fresh
+`read_doc` lists thirteen 🜸 and the six ♄ untouched.
+
+**What is not marked, and why.** A number that replaced a number in a cell that already existed carries no authorship: every cell
+of Tables 5 and 6, the two figures the paragraph under Table 6 repeats from the table, and the five increments of Appendix
+Table 3.5 are measurements the user asked to have put there. The two whole rows and the one whole column added from this side are
+marked at their label or header, which is the only prose in them. `PAPER_EDITS.md` says this in as many words, so the choice is
+visible and reversible in one pass.
+
+**`PAPER_EDITS.md` is now outstanding work only**, 144 lines: the six ♄ entries, the thirteen 🜸 passages with what each needs,
+the two unmarked defects that remain, and the one inconsistency to decide (the flank-GC decile, computed twice with different
+answers). The Closed table and the records of what was changed when are gone from it -- sections 70 and 72 to 79 of this log hold
+that. Two optional improvements that the file used to carry are recorded here instead so they are not lost: **Table 7 could take
+the third human design** (locus-grouped at 10 kb, +0.0182 [+0.0108, +0.0255], the strictest partition this fork can build, beside
+the +0.0480 and +0.0226 it already shows), and **the appendix's Figures heading is still empty** although the figure that belongs
+there, the offset ladder beside the window ladder on three seeds, is `results/figures/p_fig1_reach.pdf`.
+
+## 80. Intervals in Table 8, and two marks withdrawn as reading artefacts (8 Dec; the user: "mark the two unmarked ones too. put intervals for table 8. you may see certain grammatical errors, that is because of suggestions on google docs, don't worry")
+
+**The teammate rewrote all thirteen 🜸 passages in their own words and took the marks off**, which is what the marker was for.
+Counted in a fresh `read_doc`: **no 🜸 anywhere in either live tab**, and the ♄ left at four in the report tab and three in the
+appendix. The rewrites are theirs -- Table 6's second row is now "E. coli SpCas9 → E. coli eSpCas9 (only guides out the SpCas9
+library)", Table 8's fourth row "Guide-derived baseline + Family A (fitted on human)", "in all rows" for "in every row above" --
+and the Table 3 note sentence was dropped rather than rewritten. Nothing from that pass is outstanding, so the 🜸 inventory is
+gone from `PAPER_EDITS.md`.
+
+**The two unmarked defects.** One is now marked: the 6,232-to-412 sentence carries a ♄ (one `replaceAllText`, one occurrence), and
+it is entry 15 of `PAPER_EDITS.md`. The other is **withdrawn**: the "spliced" reconstruction sentence in the Methodology is one
+sentence with a pending suggestion inside it, which the connector returns inline -- both the inserted words ("can be used to
+reconstruct ") and the words the suggestion would delete ("corresponds uniquely to each possible nucleotide. Using this ",
+" was inferred and reconstructed"). The user said this would happen before it was found. A second claim of section 79 goes with it:
+**Appendix E.4's sentence is not missing its offset** -- the number sits in an `equation` paragraph element, which a text dump
+returns empty, so "shifted by  bp" was an artefact of how the Doc was read and not what the page says. Entry 12's other half, that
+Table 3.3 re-pairs stored rows instead of rebuilding them, stands.
+
+**Table 8 now carries intervals on its first row, and says why only that row has them.** The bootstrap this project owns is on the
+6,216 columns the two published matrices share, and on the human side those columns carry no family A, so the baseline arm is the
+only one of the four that can be resampled: `kingdom_transfer_boot.csv`, 2,000 resamples of the test rows, three seeds' predictions
+averaged, 95% percentile ends. The first row's two cells were replaced by that run's own pairs -- **−0.046 [−0.061, −0.031]** and
+**−0.016 [−0.032, +0.001]** -- rather than keeping the aligned-flank point estimates and attaching our ends to them, which is the
+defect entry 5 reported in reverse. The figures move by 0.003 and 0.006 and the reading does not change; `PROGRESS_REPORT.md` has
+quoted this pair since 16 October. One sentence was added to the caption, marked 🜸: the interval definition, and that the Family A
+rows are single fits and carry none. Two `deleteContentRange`/`insertText` pairs in descending index order, both cells restyled to
+Times New Roman 12, and the fourth row's two numeric cells restyled with them -- they had been left on the document default, Arial
+11, since the row was added.
+
+**Two new marks in Appendix F.3, found while placing the intervals.** The appendix prints "Bootstrap CI (shared-column transfer,
+17,421 human guides, 2,000 resamples): E. coli → Human: −0.048 with CI [−0.062, −0.033] Human → E. coli: −0.056 with CI [−0.073,
+−0.038]". No arm of `kingdom_transfer_boot.csv` is that negative, under either setting, and the human → *E. coli* interval contains
+zero where the appendix has it excluding zero by a wide margin; both committed versions of the file, 16 October and 23 November,
+hold the same four arms, so it is not quoting an older version either (entry 16, pinned in `paper_marks.py`: the file's most
+negative arm, how many arms exclude zero, and that this one's upper end is above zero). The second mark is the provenance row above
+it, "Aligned-flank transfer file (used in Table 8 of report) | -0.0489 | family_a_kingdom_transfer.csv", which was true until this
+session's edit and now names the wrong file for the first row (entry 17). Both are marked, not fixed: they are prose and numbers in
+a teammate's appendix section.
+
+**One stale claim of this project's own, corrected.** `PROGRESS_REPORT.md` said the fork's copy of `kingdom_transfer_boot.csv`
+"holds only the two `human_fitted` rows". Both copies hold all four arms and are byte-identical; the fork's gained the two champion
+rows in 987d661 on 23 November. This is the class of error the 7 December rule was written for -- a claim about where a number
+lives is itself unaudited -- so the place was read before the sentence was rewritten.
+
+**`PAPER_EDITS.md` is 189 lines**: nine ♄ entries (1, 4, 11, 12, 14 and the new 15, 16, 17), the one 🜸, a paragraph on reading
+the Doc through pending suggestions and equation elements, the three Table 8 rows that still carry no interval and the two ways to
+close that, the flank-GC decile to decide, and a Withdrawn table for the two void findings. `paper_marks.py` is at 77 checks.
+
+**The file had been deleted from the working tree** between two reads of it, at 10:54 by something using Finder (`.DS_Store` was
+touched in the same minute; nothing else in `Runjia/` was missing and `git status` showed the one unstaged deletion). It was
+restored from 9b0e5af, md5 `07ebab57ae84038a27eceda819122982`, which is the version this session had already read, and the rewrite
+was applied to that. Said to the user in the same reply, in case the deletion was deliberate.
+
+## 81. The shared repository is checked out beside the fork again, and `PAPER_EDITS.md` drops its Withdrawn table (8 Dec; the user: "keep the new numbers. should we use 95% CI or SD? also, i see that the project folder only has the fork and not the main team repo, it should be the other way round, right? and update paper edits again. no need to keep a withdrawn section")
+
+**Table 8's first row keeps the bootstrapped pair** (section 80): the user confirmed the swap, so entry 17's mark stands as the
+record that Appendix F.3's provenance row now names the wrong file for that row.
+
+**The layout: both, with the fork as the working copy.** Not the other way round. Work is committed to the fork first and mirrored
+afterwards, so the fork is where edits happen and the shared repository is the destination of record; what was missing was the
+clone, and it is back at `/Users/runjia/Claude/Projects/RSI09/RSI-Crispr` (78 MB on disk, 32.9 MB on GitHub, head f75bf03 = the
+mirror of fork da303a4). Deleting it on 7 December (section 75) cost two things that are now restored: the mirror target, and the
+**65 audit checks** that read the teammates' files -- the audit's totals go from 4,293 to **4,358** with the clone present, both
+measured, and the notice section 77 added no longer prints (it now quotes both totals rather than the 64 of 7 December, which the
+Jacky check added in section 78 had already made stale). The 51 MB of untracked data that was unique to the old clone stays where section 75 put
+it, in `archive/from-shared-clone/`; a fresh clone does not carry it. The folder map and the mirror paragraph of the project
+README, and `CODE_MAP.md`'s mirror paragraph, are corrected to match.
+
+**The mirror is five commits behind** -- a693749, 36105fb, 2b02a53, 9b0e5af and c88a6d0 -- and `mirror_to_shared.py` (dry run)
+reports 7 modified, 0 deleted, 0 added, all preconditions holding. Not applied: the user asked about the layout, not for a push to
+the team's repository, so it waits for a word.
+
+**Intervals, not standard deviations, wherever a claim is being made.** Asked which the paper should use. It already answers the
+question itself: the report tab carries **17 bracketed intervals against two places that use ± SD**, so intervals are the house
+style, and the two exceptions are both legitimate -- Table 2's "Mean Spearman's ± SD" column, where the spread across the 25 folds
+is the thing being described, and the crisprHAL 2 sentence, which states the paired claim in words ("across all 15 validation
+folds") and uses the SDs only as texture. The general rule, written down here because it was asked: an SD over folds and an
+interval over resamples answer different questions, and a difference between arms needs the second. On the whole-gene folds the
+fold-to-fold SD (±0.0088 and ±0.0114) is several times the uncertainty of the paired difference between the same two models
+(+0.0140, ahead in 15 of 15 folds; +0.0286 [+0.0239, +0.0331] on their own splits), so quoting SDs beside a real difference makes
+it read as overlapping noise. Table 8 could not use an SD in any case: there are no folds in a transfer scored once on the whole
+target matrix, the only resampling available is over test rows, and ρ's bootstrap distribution is skewed enough that percentile
+ends say more than a symmetric ±. Putting a *paired* interval on Table 2 is not free -- `ablation_main.csv` stores the mean and SD
+only, not the per-fold values -- so that table stays as it is unless the arms are re-run keeping per-fold ρ.
+
+**`PAPER_EDITS.md` is 176 lines.** The Withdrawn table is gone on instruction ("whatever it contains has already been reflected in
+the paper"), and with it the paragraph on reading the Doc through pending suggestions and equation elements, which was guidance for
+this side rather than outstanding work; it is in memory instead. Entry 12 now carries the one line that mattered from it -- the
+offset is in an equation element, so only the description of the control is wrong. What is left is nine ♄ entries, one 🜸, the
+three Table 8 rows that carry no interval, and the flank-GC decile to decide.
+
+## 82. The Table 8 caption note was deleted, not rewritten, and Table 5's new caption mislabels two of its cells (8 Dec; the user: "mirror it and push. i find no 🜸 in the docs, i think it had already been rephrased")
+
+**No 🜸 is left in either tab, but not because the sentence was rephrased.** A block diff against the dump taken after section 80's
+edit shows the Table 8 caption note **removed** -- the caption is back to its original words -- and one addition elsewhere: Table 5's
+caption now ends "(95% confidence intervals reported)". So the interval statement moved to a different table in the authors' own
+words rather than being rewritten in place, and what the deleted sentence said about Table 8 is outstanding again.
+
+**Table 8's caption now states nothing about its intervals**, while its first row carries them and its other three do not.
+`PAPER_EDITS.md` records what the caption needs and the trap in the obvious shortcut: Table 5's parenthetical cannot be copied
+across, because in Table 8 it would claim three rows have an interval they do not have.
+
+**Entry 18, and the tenth mark: Table 5's caption against its own purine and amino rows.** Those two cells read "0 [−0.0006,
++0.0002)" and "0 [−0.0006, +0.0006)", and the brackets are not confidence intervals -- they are the span of each family's
+**fourteen** window estimates, smallest to largest, which is why they are an order of magnitude narrower than the intervals two
+rows above them. Each of the 28 arms does have its own 95% interval and **every one contains zero**; the widest single arm is
+purine at 400 nt, −0.0006 [−0.0017, +0.0004] (`flank_scale_summary.csv`, partition arms, three seeds, pinned as entry 18 in
+`paper_marks.py`: the arm count per family, both ends of both spans, that no arm's interval excludes zero, and the widest arm).
+The cells said "all arms −0.0006 to +0.0002" until they were put into brackets on 7 December, so it is the bracket shape together
+with the new caption that makes them read as intervals -- an edit from this side and an edit from theirs, each defensible alone.
+The mark went immediately before the parenthetical rather than before "Table 5", so it covers the words that are wrong.
+
+**The skip notice quotes the skipped count, measured rather than carried.** Section 81 predicted 4,357 checks with the clone
+present; the run gave **4,358**, so 65 checks are restored and not 64. The notice in `verify_numbers.py` had said "64 checks ...
+against a total of 4,351", true when it was written on 7 December and stale as soon as section 78 added a check inside the guarded
+Jacky block. It now gives the difference and the date it was measured, and *not* the two totals: the absolute figures move with
+every check the project adds, which is how the first version went stale -- entry 18's eleven checks, added in this same session,
+took the clone-present total from 4,358 to **4,369**, where the 65 is unchanged. Section 81 is corrected in place. A predicted
+count is not an audited one, and a number that only stays true until the next commit should not be written down at all: the rule
+of [[audit-the-number-in-the-same-edit]], applied twice to numbers about the audit itself.
+
+**4,369 checks, 0 mismatches** on the tree this section describes.
+
+**Mirrored to the shared repository and pushed**, on the user's instruction, carrying the five fork commits a693749 to c88a6d0
+plus this one across as a single mirror commit; `mirror_to_shared.py` checks every file against the fork's blobs before it writes
+and reports what it changed.

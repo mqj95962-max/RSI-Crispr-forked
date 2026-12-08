@@ -20,6 +20,12 @@ Same idiom as `report_checks_R8`: `run(chk)` takes `chk(label, got, claimed, dec
 quoted digit); `got` is computed from a file, `claimed` is the value exactly as `PAPER_EDITS.md` writes it. Labels start 'paper marks: '
 and name the entry of Part 2 they belong to.
 
+An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
+figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 4, 5, 6, 9, 10 and 13 are in
+that state since 7 December, the last three because the Doc now carries the numbers they were asking for.
+Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
+and 16's are below.
+
 The cohort and protocol behind each number, because the same value recurs for different quantities:
 
     curated     crisprHAL 2's 33,567-guide release, base 6,169 columns, whole-gene folds, 3 seeds x 5 folds
@@ -57,7 +63,7 @@ P = "paper marks: "
 
 def run(chk) -> None:
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 1: which protocol each main table is on. The Methods state whole-gene folds and three seeds; these are the files.
+    # Part 2, entry 1 (closed: the exception is stated in the Doc): which protocol each main table is on. The Methods state whole-gene folds and three seeds; these are the files.
     am = pd.read_csv(OUT / "ablation_main.csv").set_index("experiment")
     chk(P + "[1] Tables 2 and 9 (published matrix): folds behind the baseline arm, five seeds x five random rows",
         float(am.loc["baseline", "folds_done"]), 25, 0)
@@ -75,7 +81,7 @@ def run(chk) -> None:
         float(len(str(tw.loc["h_base", "fold_rho"]).split(";"))), 15, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 4: the families Table 3 leaves out, same file and protocol as the families it keeps.
+    # Part 2, entry 4 (closed: the note names the four omitted families): the families Table 3 leaves out, same file and protocol as the families it keeps.
     ab = pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family")
     g = ab["gain_same_selection"]
     for fam, claimed in (("d_supercoiling", 0.1363), ("i_shape", 0.1174), ("e_nucleoid", 0.0651), ("g_transcription", 0.0455)):
@@ -86,7 +92,7 @@ def run(chk) -> None:
         float((g[["d_supercoiling", "i_shape", "e_nucleoid", "g_transcription"]] > g[list(kept)].max()).sum()), 4, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 10: the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
+    # Part 2, entry 10 (closed: the sentence now says what was tested): the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
     cj = pd.read_csv(OUT / "curated_joint.csv").set_index("arm")
     a_rho = float(ab.loc["a_flank", "rho"])
     chk(P + "[10] curated: family A alone", a_rho, 0.7074, 4)
@@ -95,7 +101,7 @@ def run(chk) -> None:
         float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 9: "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
+    # Part 2, entry 9 (closed: the ranking holds, the in-plateau maximum does not): "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
     # ranking are paired over 15 folds: GC against the four base fractions at the nine windows they share, and the 200 nt cell against
     # its neighbours. The seed-41 cells of the asymmetric search are kept beside them, because the search is what chose 200 nt.
     import numpy as _np
@@ -123,7 +129,7 @@ def run(chk) -> None:
     chk(P + "[9]     the one that does not is 1,000 nt (1 = yes)", float([W for W, v in _lead.items() if v[1] <= 0] == [1000]), 1, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 5: the eSpCas9 retention percentage, with and without the guides the model trained on.
+    # Part 2, entry 5 (closed: the paired row is in Table 6 now): the eSpCas9 retention percentage, with and without the guides the model trained on.
     u = pd.read_csv(OUT / "transfer_esp_unseen_guides.csv").set_index(["arm", "scope"])["spearman"]
     esp = tm[(tm.source == "WT-SpCas9") & (tm.target == "eSpCas9") & (tm.arm == "base+a_flank")]
     loc = pd.read_csv(OUT / "transfer.csv")
@@ -162,7 +168,7 @@ def run(chk) -> None:
     chk(P + "[5]   the retention it adds there (points)", 100 * float(_l5.mean()), 2.84, 2)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 6: the human arm's three estimates. The two the main text reports are on different fold counts.
+    # Part 2, entry 6 (closed: the sentence is defensible on one protocol): the human arm's three estimates. The two the main text reports are on different fold counts.
     ha = pd.read_csv(OUT / "folds_human_base_plus_a_flank.csv")
     chk(P + "[6] human, five random-row folds on seed 41: base", float(hb.spearman.mean()), 0.3819, 4)
     chk(P + "[6]   base+A", float(ha.spearman.mean()), 0.4343, 4)
@@ -184,13 +190,38 @@ def run(chk) -> None:
     chk(P + "[7]   lower end", float(kb.loc[h2e, "ci_lo"]), -0.0323, 4)
     chk(P + "[7]   upper end, above zero", float(kb.loc[h2e, "ci_hi"]), 0.0009, 4)
 
+    # Part 2, entry 16 (new, 8 December): Appendix F.3 prints a bootstrap interval for this run that the run does not hold. Its second
+    # figure is more negative than any arm of the file, and the direction it reports as excluding zero is the one that does not.
+    chk(P + "[16] kingdom: the most negative transfer in the file, over both directions and both settings", float(kb.spearman.min()), -0.0465, 4)
+    chk(P + "[16]   arms whose interval excludes zero (the two E. coli -> human rows)", float(kb.excludes_zero.sum()), 2, 0)
+    chk(P + "[16]   human -> E. coli at the champion's settings: the interval reaches above zero", float(kb.loc[h2e, "ci_hi"] > 0), 1, 0)
+
     # ------------------------------------------------------------------------------------------------------------------------------
-    # Part 2, entry 13: the GC-strata table carries no increment column, and the increment is what varies across the strata.
+    # Part 2, entry 13 (closed: the table has an increment column now): the GC-strata table carries no increment column, and the increment is what varies across the strata.
     gs = pd.read_csv(OUT / "gc_strata_ablation.csv").pivot_table(index="stratum", columns="arm", values="spearman")
     d = gs["a_flank"] - gs["baseline"]
     chk(P + "[13] published, protospacer-GC strata: family A's increment in the lowest stratum (0.20-0.40)", float(d.loc[0]), 0.1277, 4)
     chk(P + "[13]   in the 0.55-0.60 stratum, where it is smallest", float(d.loc[3]), 0.0460, 4)
     chk(P + "[13]   the stratum it is smallest in", float(int(d.idxmin())), 3, 0)
+    # the other three strata, which went into the paper's Table 3.5 as a new column on 7 December
+    for _st, _rng, _claim in ((1, "0.40-0.50", 0.0752), (2, "0.50-0.55", 0.0595), (4, "0.60-0.85", 0.0580)):
+        chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 18 (new, 8 December): Table 5's purine and amino cells hold the span of each family's fourteen window estimates,
+    # not an interval, which is what the caption now claims they are. Each arm's own interval contains zero.
+    _pa = pd.read_csv(OUT / "flank_scale_summary.csv")
+    _pa = _pa[_pa.part == "partition"]
+    for _fam, _lo, _hi in (("purine", -0.0006, 0.0002), ("amino", -0.0006, 0.0006)):
+        _f = _pa[_pa.arm.str.startswith(_fam)]
+        chk(P + f"[18] curated, {_fam} windows: arms in the family", float(len(_f)), 14, 0)
+        chk(P + f"[18]   the smallest of their gains", float(_f.gain.min()), _lo, 4)
+        chk(P + f"[18]   the largest", float(_f.gain.max()), _hi, 4)
+        chk(P + f"[18]   arms whose own interval excludes zero", float(((_f.gain_lo > 0) | (_f.gain_hi < 0)).sum()), 0, 0)
+    _w = _pa[_pa.arm == "purine W=400"].iloc[0]
+    chk(P + "[18] curated: the widest single arm, purine at 400 nt", float(_w.gain), -0.0006, 4)
+    chk(P + "[18]   lower end", float(_w.gain_lo), -0.0017, 4)
+    chk(P + "[18]   upper end", float(_w.gain_hi), 0.0004, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 12: Appendix E.4's table cannot be a rebuild at 1 bp -- it re-pairs stored rows, so it starts at 1 kb.
