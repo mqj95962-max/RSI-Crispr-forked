@@ -1,0 +1,19 @@
+{
+  "headline_source": "transfer_autopsy.json",
+  "overall_transfer_rho": -0.04682933440712569,
+  "n_human_autopsy": 16490,
+  "n_ecoli_train_autopsy": 13880,
+  "n_shared_cols": 6216,
+  "related_bootstrap_source": "cross_kingdom_bootstrap.json",
+  "related_bootstrap_name": "ecoli_to_human",
+  "related_bootstrap_point": -0.047866638639804546,
+  "related_bootstrap_ci_lo": -0.06249073429327628,
+  "related_bootstrap_ci_hi": -0.03259572343984307,
+  "related_bootstrap_se": 0.007642865082793153,
+  "related_bootstrap_n_boot": 2000,
+  "related_bootstrap_alpha": 0.05,
+  "related_bootstrap_n_human": 17421,
+  "related_bootstrap_n_ecoli": 13880,
+  "hygiene_note": "Autopsy overall_transfer_rho uses located human guides (n=16490). Bootstrap CI is the related shared-column E\u2192H transfer class on decoded human (n=17421); do not treat bootstrap CI as computed on the exact autopsy point. Point estimates are copied unchanged from their sources.",
+  "residualise_note": "transfer_rho_after_residualising_gc2 has no stored bootstrap in cross_kingdom_bootstrap.json; see transfer_autopsy_with_ci.json for approximate Fisher-z CI."
+}

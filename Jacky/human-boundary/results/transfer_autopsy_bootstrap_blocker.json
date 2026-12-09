@@ -1,0 +1,6 @@
+{
+  "status": "blocker_no_cached_predictions",
+  "preferred": "bootstrap of frozen E\u2192H predictions (y, pred, spacer_gc) without E.coli retrain",
+  "why_not_done": "Jacky/human-boundary has no persisted row-level autopsy predictions; HUMAN_MATRIX (data/raw/human_feature_matrix.csv), BASE_MATRIX, and interim/human_boundary caches are absent from this checkout. Regenerating (y,pred,gc) requires loading the full feature matrices and refitting the Tier-1 transfer model (or at least re-predicting with a saved model), which is a heavy dependency not available here.",
+  "fallback_used": "fisher_z_approx on stored (rho, n) pairs; labeled approximate (iid-rank assumption)"
+}
