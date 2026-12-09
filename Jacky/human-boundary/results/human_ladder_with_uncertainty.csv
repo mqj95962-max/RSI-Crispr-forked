@@ -1,0 +1,5 @@
+arm,n,n_cols,spearman,r2,fold_spearman_mean,fold_spearman_sd,fold_spearman_se,n_folds,seed,fold_source,uncertainty_note
+regenerated_base,16490,6169,0.38187893500200587,0.16646238037465652,0.38187893500200587,0.015705937126985283,0.007023908613255367,5,41,Runjia/results/folds_human_regenerated_base.csv,"fold_spearman_sd/se = sample SD/SE across 5 CV folds (seed 41); not multi-seed"
+base_plus_a_flank,16490,6517,0.43433286338162846,0.20344492396520705,0.43433286338162846,0.013779833755140082,0.006162528999027883,5,41,Runjia/results/folds_human_base_plus_a_flank.csv,"fold_spearman_sd/se = sample SD/SE across 5 CV folds (seed 41); not multi-seed"
+a_flank_only,16490,348,0.3410916695510318,0.11929854162091233,0.3410916695510318,0.018494987486641228,0.008271209852627553,5,41,Runjia/results/folds_human_a_flank_only.csv,"fold_spearman_sd/se = sample SD/SE across 5 CV folds (seed 41); not multi-seed"
+shared_published_cols,16490,6216,0.4024499117868404,0.1807174189688784,0.4024499117868404,0.014462566851779612,0.0064678565219428675,5,41,Runjia/results/folds_human_shared.csv,"fold_spearman_sd/se = sample SD/SE across 5 CV folds (seed 41); not multi-seed"

@@ -1,0 +1,14 @@
+{
+  "label": "human_spacer_gc_turning_point",
+  "n": 17421,
+  "mean_gc": 0.5541300729005224,
+  "turning_point": 0.5708343011734818,
+  "turning_point_ci": [
+    0.5548121992350967,
+    0.5884448359252172
+  ],
+  "turning_point_ci_lo": 0.5548121992350967,
+  "turning_point_ci_hi": 0.5884448359252172,
+  "source": "gc_quadratic_proper.json",
+  "also_in": "cross_kingdom_bootstrap.json \u2192 gc_quadratic_from_spacer.human"
+}
