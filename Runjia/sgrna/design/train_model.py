@@ -1,28 +1,34 @@
-"""Fit the shipped FACER models (tuned and default) on all 33,567 curated guides and save them with everything needed to score a new guide.
+"""Fit the two shipped FACER models on all 33,567 curated guides and save them with everything needed to score a new guide.
 
 A model is the column selection (the top `nf` of the 6,517 base + flank columns by a throw-away boosted-tree ranking), the medians that fill missing values, and the
-boosted trees (XGBoost). Settings are the paper's: the tuned model (`d099x`: 450 columns, 4,000 trees, depth 5) and the default one (`champion`: 300 columns, 400 trees,
-depth 4), seed 41. They are written to `Runjia/models/` as `facer_<name>.ubj` (the trees) and `facer_<name>.json` (columns, medians, provenance).
+boosted trees (XGBoost), at seed 41. **`facer` is the published model, with nothing moved: the tuned configuration `d099x` (450 columns, 4,000 trees, depth 5,
+learning rate 0.0127), so the file a user downloads is the model the report measures, fitted on every curated guide instead of out of fold.** `facer_default` is
+the **frozen baseline** (configuration `champion`: depth 4, 400 trees, lr 0.05, 300 columns), the settings this work froze on 11 October, which is cheaper to score
+and behind the published model by +0.0143 [+0.0111, +0.0174] rho on the 1,204 sealed genes. The cost-cut configuration `facer_light` (300 trees at depth 3, lr 0.12) shipped here between
+6 and 7 December and was dropped: it bought 1.51 times the throughput of the baseline for too little to keep a third file for, and its measurements are kept in the
+cost section of `PROGRESS_REPORT.md` and `EXTENSION_LOG.md` section 71. Each model's settings are read back out of the search that chose them, so a shipped file
+cannot drift from its own justification. They are written to `Runjia/models/` as `facer.ubj` and `facer_default.ubj` (the trees) with `facer.json` and
+`facer_default.json` beside them (columns, medians, provenance).
 
     python -m sgrna.design.train_model                 # both
-    python -m sgrna.design.train_model --model tuned
+    python -m sgrna.design.train_model --model facer
 
 Run:
-    ./run_ext.sh sgrna.design.train_model [--model tuned|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
+    ./run_ext.sh sgrna.design.train_model [--model facer|default|both] [--threads 8]     # refits and overwrites the files in `Runjia/models/`
 
 Flags:
-    --model {tuned,default,both}   which shipped model to fit: `tuned` (configuration d099x), `default` (configuration champion) or both, in that order (default
-                        both)
+    --model {facer,default,both}   which shipped model to fit: `facer` (the tuned configuration d099x), `default` (the frozen baseline, configuration
+                        `champion`) or both, in that order (default both)
     --threads N         threads of the final XGBoost fit (`n_jobs`; default 8); the column ranking uses its own settings
 
 Imported by: no module (`design_guide` reads the files it writes).
 
-Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "tuned" or "default") and returns the path of its `.ubj` file; constants SEED (41),
-    NAMES (shipped name to configuration) and PAPER (the accuracy quoted in the metadata).
+Provides: `train(which, threads=8, verbose=True)` fits one model (`which` is "facer" or "default") and returns the path of its `.ubj` file; `settings(which)`
+    the configuration it fits; constants SEED (41), NAMES (shipped name to configuration in `tune_configs.json`) and PAPER (the accuracy quoted in the metadata).
 
 Reads:   data/interim/expanded_X.npy, expanded_meta.json and features/a_flank_curated.csv (the 33,567 curated guides with family A); results/tune_configs.json
-         and tune_stage2.csv (the configuration and its tree count)
-Writes:  models/facer_tuned.ubj and facer_tuned.json, models/facer_default.ubj and facer_default.json (under `Runjia/`; the trees, and the selected columns,
+         and tune_stage2.csv (both configurations and their tree counts)
+Writes:  models/facer.ubj and facer.json, models/facer_default.ubj and facer_default.json (under `Runjia/`; the trees, and the selected columns,
          medians, label quantiles and provenance)
 """
 from __future__ import annotations
@@ -37,20 +43,29 @@ import numpy as np
 from .design_guide import MODELS, model_path
 
 SEED = 41
-NAMES = {"tuned": "d099x", "default": "champion"}
-PAPER = {"tuned": "five-fold CV holding whole genes out, 15 folds: rho 0.731 (sd 0.007)", "default": "five-fold CV holding whole genes out, 15 folds: rho 0.707 (sd 0.009)"}
+NAMES = {"facer": "d099x", "default": "champion"}      # shipped name -> the configuration's name in `results/tune_configs.json`
+PAPER = {"facer": "rho 0.7215 on the 1,204 genes no setting was chosen on (the headline figure); 0.7314 (sd 0.0065) in five-fold CV holding whole genes out, 15 folds, where its settings were chosen",
+         "default": "rho 0.7073 on the same 1,204 genes; 0.7074 (sd 0.0088) in five-fold CV holding whole genes out, 15 folds (nothing is searched for this model, so the two agree)"}
+
+
+def settings(which: str) -> dict:
+    """The settings of a shipped model, read from the search that chose them: the stage-2 row of `d099x` for the published model, of `champion` for the default."""
+    from ..common import OUT
+    from ..tuning import tune_ecoli as T
+
+    cfgs = json.loads((OUT / "tune_configs.json").read_text())
+    name = NAMES[which]
+    return dict(cfgs[name], n_estimators=int(T.selected().loc[name, "k"]))
 
 
 def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
     import xgboost as xgb
 
     from ..harness.curated import load_base, load_block
-    from ..common import OUT
     from ..harness.run_ablation import _impute, make_selector
     from ..tuning import tune_ecoli as T
 
-    cfgs = json.loads((OUT / "tune_configs.json").read_text())
-    cfg = dict(cfgs[NAMES[which]], n_estimators=int(T.selected().loc[NAMES[which], "k"]))
+    cfg = settings(which)
     X, y, names, protos = load_base()
     A, an = load_block("a_flank", protos)
     XA = np.hstack([X, A])
@@ -77,10 +92,10 @@ def train(which: str, threads: int = 8, verbose: bool = True) -> Path:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--model", choices=("tuned", "default", "both"), default="both")
+    ap.add_argument("--model", choices=("facer", "default", "both"), default="both")
     ap.add_argument("--threads", type=int, default=8)
     a = ap.parse_args(argv)
-    for w in (("tuned", "default") if a.model == "both" else (a.model,)):
+    for w in (("facer", "default") if a.model == "both" else (a.model,)):
         train(w, a.threads)
     return 0
 

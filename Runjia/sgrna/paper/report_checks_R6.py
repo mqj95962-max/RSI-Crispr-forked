@@ -24,10 +24,13 @@ Reads:   results/ (the fork's): ablation_curated.csv, ablation_curated_gene.csv,
          data_efficiency.csv, e2e_crisprhal.csv, e2e_facer_locus.csv, family_a_at_tuned_summary.csv, final_eval_espcas9.csv, gc_strata_corr.csv,
          gc_strata_corr_curated.csv, headtohead.csv, heldout_compare.csv, human_additivity_twin_summary.csv, inference_colab.csv, inference_cost.csv,
          inference_onecore.csv, inference_onecore_local.csv, interpret_position_profile.csv, matched_search_folds.csv, noshay_original.csv, panel_wt.csv,
-         sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
+         sample_complexity.csv, sealed_holdout.csv, their_split_facer.csv, topend_confirm.csv, tune_cheap_confirm.csv, tune_cheap_cost.csv, tune_cheap_costmodel.csv, tune_cheap_sealed.csv,
+         tune_cheap_search.csv, tune_cheap_seeds.csv, tune_fullcv.csv, tuning.csv, vs_crisprhal_wt.csv
          the main project's results/ (`sgrna.common.MAIN_RESULTS`, files the fork does not track): folds_ladder_base_full+a_flank.csv, tuning_trials12.csv
-         data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; the source
-         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s)
+         data/interim/transfer_WT-SpCas9/meta.json; external_data/crisprHAL/data/{WT-SpCas9_training,WT-SpCas9_testing,eSpCas9_testing}_data.csv; tune_cheap_tuned_lr.csv, tune_cheap_tuned_sealed.csv, tune_cheap_tuned_cost.csv, tune_cheap_tuned_confirm.csv, tune_configs.json,
+         gene_grouped_facer_3seeds.csv; the source
+         text of `sgrna/cost/cost.py` (the literal 10,000 CPU-s); models/facer_default.json and models/facer.json and .ubj (the shipped models' settings and
+         size, against the searches that chose them)
 Writes:  nothing
 
 Provides: `run(chk)` makes the checks of Part 5 of the report (the frozen model against crisprHAL 2 on its own splits and on our folds, the two searches, data
@@ -42,6 +45,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import t as student_t
 
 from ..common import OUT, MAIN_RESULTS
 from sgrna import config
@@ -166,6 +170,26 @@ def run(chk):
         1.0 if re.search(r"10000\.0,\s*1266\.0", txt) else 0.0, 1, 0)
     cp = pd.read_csv(RES / "cost_panel.csv").set_index("model")
     chk(P + "crisprHAL 2 CPU-s per wall-second implied by the two literals", 10000.0 / 1266.0, 7.9, 1)
+    # the memory row of the cost table (6 Dec): the one axis on which the two models are at parity
+    _ram_f, _ram_h = float(cp.loc["FACER, as published", "peak_gb"]), float(cp.loc["crisprHAL 2, published", "peak_gb"])
+    chk(P + "peak RAM to fit a fold, FACER frozen, GB", _ram_f, 3.76, 2)
+    chk(P + "peak RAM to fit a fold, FACER at minimum cost, GB", float(cp.loc["FACER, minimum cost", "peak_gb"]), 2.83, 2)
+    chk(P + "peak RAM to fit a fold, crisprHAL 2, GB", _ram_h, 4.55, 2)
+    chk(P + "  the ratio: near parity, not an order of magnitude", _ram_h / _ram_f, 1.2, 1)
+    _mc = pd.read_csv(RES / "memory_comparison.csv").set_index("config")
+    chk(P + "peak RAM when only the columns a fit keeps are stored, GB",
+        float(_mc.loc["reduced columns, stored reduced + XGBoost", "peak_gb_median"]), 0.65, 2)
+    # wall-clock to fit: the quiet session of 24 Nov, which is where the lead's 81x comes from (cost_panel.csv's own run gives 91.7x)
+    _rf = pd.read_csv(RES / "cost_repeats_fit.csv").groupby("model").wall_seconds.median()
+    chk(P + "quiet-session wall-clock to fit a fold, FACER frozen, s", float(_rf["FACER default"]), 12.8, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, FACER tuned, s", float(_rf["FACER tuned"]), 24.5, 1)
+    chk(P + "quiet-session wall-clock to fit a fold, crisprHAL 2, s", float(_rf["crisprHAL 2"]), 1037, 0)
+    chk(P + "  the ratio quoted in the lead and the table", float(_rf["crisprHAL 2"]) / float(_rf["FACER default"]), 81, 0)
+    # the forward pass alone is the case a user of the published feature matrix gets, so the tuned model's own ratio is quoted too
+    _cf = pd.read_csv(RES / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
+    _ch = pd.read_csv(RES / "cost_crisprhal.csv").set_index("batch").per_guide_ms
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER tuned", float(_ch[100]) / float(_cf[("tuned XGBoost (d099x)", 100)]), 73, 0)
+    chk(P + "forward pass, batch 100, crisprHAL 2 / FACER frozen", float(_ch[100]) / float(_cf[("original champion", 100)]), 633, 0)
     chk(P + "exact CPU-seconds ratio", float(cp.loc["FACER, as published", "ratio_cpu_seconds"]), 152, 0)
     cm = pd.read_csv(RES / "curated_models.csv").set_index("model")
     w_facer = float(cm.loc["xgboost", "seconds"])                       # five folds, champion
@@ -298,6 +322,161 @@ def run(chk):
     chk(P + "headroom of a model at rho 0.70 below that ceiling, r = 0.71", sb(0.71) - 0.70, 0.21, 2)
     chk(P + "headroom of a model at rho 0.70 below that ceiling, r = 0.77", sb(0.77) - 0.70, 0.23, 2)
     chk(P + "headroom below the highest replicate figure, 0.77 - 0.70", 0.77 - 0.70, 0.07, 2)
+
+    # ---------------------------------------------------------------- the cost frontier: how much of the lead buys how much speed
+    print("report R6: the cost frontier of the frozen model")
+    _cm = pd.read_csv(OUT / "tune_cheap_costmodel.csv").iloc[0]
+    chk(P + "cost model, the ms a guide costs whatever the model is, x1e6", float(_cm.fixed_ms) * 1e6, 205, 0)
+    chk(P + "cost model, ms per tree, x1e6", float(_cm.per_tree_ms) * 1e6, 0.710, 3)
+    chk(P + "cost model, ms per tree and level, x1e6", float(_cm.per_tree_level_ms) * 1e6, 0.646, 3)
+    chk(P + "  its largest error, % of the mean", float(_cm.max_rel_error) * 100, 4.5, 1)
+    chk(P + "  the comparison count's largest error, % of the mean", float(_cm.comparisons_only_max_rel_error) * 100, 23.5, 1)
+    _cost = pd.read_csv(OUT / "tune_cheap_cost.csv").set_index("config")
+    _champ_ms = float(_cost.loc["400/d4/lr0.05/300 (the champion)", "ms_per_guide"])
+    chk(P + "the frozen model's scoring cost, ms per guide, batch 10,000 one thread", _champ_ms, 0.00144, 5)
+    chk(P + "  the fixed part as a share of it, %", float(_cm.fixed_ms) / _champ_ms * 100, 14, 0)
+    chk(P + "  so the most any model size can save, on the cost table's timing", _champ_ms / float(_cm.fixed_ms), 7.0, 1)
+    chk(P + "  the same on the calibration's own timing of the champion", float(_cm.max_speedup), 7.3, 1)
+    chk(P + "  both inside the band the report claims (about 7x)",
+        int(6.5 < _champ_ms / float(_cm.fixed_ms) < 7.5 and 6.5 < float(_cm.max_speedup) < 7.5), 1, 0)
+    chk(P + "  the two timings of the champion differ by, %",
+        abs(float(_cm.champion_ms) - _champ_ms) / _champ_ms * 100, 4, 0)
+    chk(P + "configurations in the grid", len(pd.read_csv(OUT / "tune_cheap_search.csv")), 480, 0)
+    _sealed = pd.read_csv(OUT / "tune_cheap_sealed.csv").set_index("config")
+    for _tag, _fast, _d, _lo, _hi in [("300/d3/lr0.12/300", 1.51, -0.0010, -0.0029, 0.0010),
+                                      ("100/d4/lr0.2/300", 2.90, -0.0125, -0.0147, -0.0102)]:
+        chk(P + f"{_tag}: cheaper than the frozen model by", _champ_ms / float(_cost.loc[_tag, "ms_per_guide"]), _fast, 2)
+        chk(P + f"{_tag}: sealed-gene difference from the champion", float(_sealed.loc[_tag, "d_vs_champion"]), _d, 4)
+        chk(P + f"{_tag}:   the interval, low", float(_sealed.loc[_tag, "d_lo"]), _lo, 4)
+        chk(P + f"{_tag}:   the interval, high", float(_sealed.loc[_tag, "d_hi"]), _hi, 4)
+    chk(P + "300/d3/lr0.12/300 is the cheapest the sealed genes cannot separate from the champion",
+        int(bool(_sealed.loc["300/d3/lr0.12/300", "indistinguishable"])), 1, 0)
+    # the two absolute sealed-gene figures the cost section quotes for the configuration shipped on 6 Dec and withdrawn on 7 Dec (section 71)
+    chk(P + "300/d3/lr0.12/300: rho on the 1,204 sealed genes", float(_sealed.loc["300/d3/lr0.12/300", "rho"]), 0.7062, 4)
+    chk(P + "  the frozen baseline's, on the same genes", float(_sealed.loc["champion", "rho"]), 0.7073, 4)
+    _cf = pd.read_csv(OUT / "tune_cheap_confirm.csv")
+    for _tag, _lead, _lo, _hi, _ahead in [("300/d3/lr0.12/300", 0.0140, 0.0097, 0.0184, 15),
+                                          ("100/d4/lr0.2/300", 0.0053, 0.0010, 0.0096, 12)]:
+        _g = _cf[_cf.config == _tag]
+        _v = (_g.spearman - _g.crisprhal).to_numpy()
+        _h = student_t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v))
+        chk(P + f"{_tag}: lead over crisprHAL 2 on the 15 standard folds", float(_v.mean()), _lead, 4)
+        chk(P + f"{_tag}:   the interval, low", float(_v.mean() - _h), _lo, 4)
+        chk(P + f"{_tag}:   the interval, high", float(_v.mean() + _h), _hi, 4)
+        chk(P + f"{_tag}:   folds it is ahead in, of 15", int((_v > 0).sum()), _ahead, 0)
+
+    # the rest of EXTENSION_LOG section 66's load-bearing figures, which the report itself does not carry
+    chk(P + "cost model: a tree's own cost, in extra levels", float(_cm.fixed_cost_in_levels), 1.1, 1)
+    _seeds = pd.read_csv(OUT / "tune_cheap_seeds.csv")
+    chk(P + "points on the cost frontier", len(_seeds), 14, 0)
+    chk(P + "  of them clearing the floor on three seeds", int(_seeds.clears_floor.sum()), 12, 0)
+    chk(P + "the cheapest seed-41 survivor, below the floor once three seeds are averaged",
+        float(_seeds[(_seeds.n_estimators == 150) & (_seeds.max_depth == 2)].rho_mean.iloc[0]), 0.6960, 4)
+    _g = _cf[_cf.config == "300/d3/lr0.12/300"]
+    chk(P + "300/d3/lr0.12/300: standard-protocol rho", float(_g.spearman.mean()), 0.707367, 6)
+    chk(P + "  the champion's, from its own file", float(
+        pd.read_csv(OUT / "gene_grouped_facer_3seeds.csv").query("model == 'FACER default'").spearman.mean()), 0.707398, 6)
+    chk(P + "  the gap between them", abs(float(_g.spearman.mean()) - 0.7073981532332426), 0.00003, 5)
+    chk(P + "150/d3/lr0.2/300: cheaper than the frozen model by", _champ_ms / float(_cost.loc["150/d3/lr0.2/300", "ms_per_guide"]), 2.55, 2)
+    chk(P + "150/d3/lr0.2/300: sealed-gene difference from the champion",
+        float(_sealed.loc["150/d3/lr0.2/300", "d_vs_champion"]), -0.0074, 4)
+    _g2 = _cf[_cf.config == "150/d3/lr0.2/300"]
+    chk(P + "150/d3/lr0.2/300: lead over crisprHAL 2", float((_g2.spearman - _g2.crisprhal).mean()), 0.0078, 4)
+    chk(P + "400/d4/lr0.08/300 at the champion's price: sealed-gene gain",
+        float(_sealed.loc["400/d4/lr0.08/300", "d_vs_champion"]), 0.0035, 4)
+    chk(P + "  the interval, low", float(_sealed.loc["400/d4/lr0.08/300", "d_lo"]), 0.0018, 4)
+    chk(P + "  the interval, high", float(_sealed.loc["400/d4/lr0.08/300", "d_hi"]), 0.0052, 4)
+    chk(P + "  and it costs the same, ms per guide", float(_cost.loc["400/d4/lr0.08/300", "ms_per_guide"]), 0.00144, 5)
+    chk(P + "200/d5/lr0.08/300 costs the same as the free configuration but reads lower on sealed genes, by",
+        float(_sealed.loc["300/d3/lr0.12/300", "rho"]) - float(_sealed.loc["200/d5/lr0.08/300", "rho"]), 0.0017, 4)
+
+    # the cost cut was measured and shipped for one day; since section 71 the frozen baseline is the second shipped model again
+    _models = OUT.parent / "models"
+    _champ_cfg = json.loads((OUT / "tune_configs.json").read_text())["champion"]
+    chk(P + "the cost cut the search chose, 300/d3/lr0.12/300: trees", float(_sealed.loc["300/d3/lr0.12/300", "n_estimators"]), 300, 0)
+    chk(P + "  depth", float(_sealed.loc["300/d3/lr0.12/300", "max_depth"]), 3, 0)
+    chk(P + "  learning rate", float(_sealed.loc["300/d3/lr0.12/300", "learning_rate"]), 0.12, 4)
+    chk(P + "  columns", float(_sealed.loc["300/d3/lr0.12/300", "n_columns"]), 300, 0)
+    _ship = json.loads((_models / ("facer" + "_default.json")).read_text())["settings"]
+    chk(P + "the shipped default model: trees", float(_ship["n_estimators"]), 400, 0)
+    chk(P + "  depth", float(_ship["max_depth"]), 4, 0)
+    chk(P + "  learning rate", float(_ship["learning_rate"]), 0.05, 4)
+    chk(P + "  columns", float(_ship["nf"]), 300, 0)
+    chk(P + "  every setting is the frozen baseline's, in tune_configs.json",
+        int(all(_ship[_k] == _v for _k, _v in _champ_cfg.items() if _k != "n_estimators")), 1, 0)
+    chk(P + "  the file, bytes", float((_models / ("facer" + "_default.ubj")).stat().st_size), 683_106, 0)
+    chk(P + "  and the refit reproduces the artefact of 6 December byte for byte (sha256)",
+        int(__import__("hashlib").sha256((_models / ("facer" + "_default.ubj")).read_bytes()).hexdigest()
+            == "189840dc86e6ee398e2560b731d61a3718fc229f390bfa0c741d8b62b337e194"), 1, 0)
+    chk(P + "  and the cost cut is no longer a file in models/",
+        int(not (_models / ("facer" + "_light.ubj")).exists() and not (_models / ("facer" + "_light.json")).exists()), 1, 0)
+
+    # step 4 (section 68): a learning rate costs nothing to score, so a cheaper tuned model buys the same accuracy with fewer trees -- measured, then not deployed (section 69)
+    _lr = pd.read_csv(OUT / "tune_cheap_tuned_lr.csv")
+    _lrs = pd.read_csv(OUT / "tune_cheap_tuned_sealed.csv").set_index("config")
+    _lrc = pd.read_csv(OUT / "tune_cheap_tuned_cost.csv").set_index(["config", "batch"])
+    _lrf = pd.read_csv(OUT / "tune_cheap_tuned_confirm.csv")
+    _PICK, _ANCH = "lr0.016/2000", "d099x"
+    chk(P + "the tuned configuration's own DEV peak, the curve this search reproduces from tune_stage2.csv", float(_lr[_lr.is_anchor_lr].rho.max()), 0.724798, 6)
+    # retuning the learning rate against truncating the same ensemble, at the same tree count: worth 0.033 rho at 400 trees and 0.0007 at 2,000
+    for _k, _lrb, _best, _trunc in ((400, 0.05, 0.712827, 0.679831), (1_000, 0.025, 0.720645, 0.712237),
+                                    (1_600, 0.02, 0.722801, 0.720685), (2_000, 0.016, 0.723563, 0.722882)):
+        _g = _lr[_lr.n_estimators == _k]
+        chk(P + f"at {_k:,} trees the best learning rate is", float(_g.loc[_g.rho.idxmax(), "learning_rate"]), _lrb, 4)
+        chk(P + f"  and reads", float(_g.rho.max()), _best, 6)
+        chk(P + f"  against truncating the tuned configuration to {_k:,} trees", float(_g[_g.is_anchor_lr].rho.iloc[0]), _trunc, 6)
+    # what ships is the tuned configuration itself, with the cut measured above left out of `models/` (section 69)
+    _ship_t = json.loads((_models / ("facer" + ".json")).read_text())["settings"]
+    _d099x = json.loads((OUT / "tune_configs.json").read_text())["d099x"]
+    _k_sel = pd.read_csv(OUT / "tune_stage2.csv").groupby(["draw", "k"]).rho.mean().reset_index().sort_values("rho", ascending=False).drop_duplicates("draw").set_index("draw")
+    chk(P + "the published model: trees", float(_ship_t["n_estimators"]), 4_000, 0)
+    chk(P + "  learning rate", float(_ship_t["learning_rate"]), 0.012716, 6)
+    chk(P + "  the tree count is the one stage 2 chose for d099x in tune_stage2.csv",
+        int(float(_ship_t["n_estimators"]) == float(_k_sel.loc["d099x", "k"])), 1, 0)
+    chk(P + "  every other setting is the tuned configuration's, the learning rate included",
+        int(all(_ship_t[_k] == _v for _k, _v in _d099x.items() if _k != "n_estimators")), 1, 0)
+    chk(P + "  so it keeps 450 columns at depth 5", float(_ship_t["nf"]) + float(_ship_t["max_depth"]), 455, 0)
+    chk(P + "  and the learning-rate cut is not a file in models/",
+        int(not (_models / ("facer" + "_tuned.ubj")).exists() and not (_models / ("facer" + "_tuned.json")).exists()), 1, 0)
+    # the sealed genes: the control, the pick, and the three cheaper arms the rule rejected
+    chk(P + "sealed genes: the control, the tuned configuration reading its own tune_confirm.csv rho", float(_lrs.loc[_ANCH, "rho"]), 0.721523, 6)
+    chk(P + "  the cheap cut's rho", float(_lrs.loc[_PICK, "rho"]), 0.720540, 6)
+    chk(P + "    its difference from the tuned configuration", float(_lrs.loc[_PICK, "d_vs_tuned"]), -0.000983, 6)
+    chk(P + "      the interval, low", float(_lrs.loc[_PICK, "d_tuned_lo"]), -0.002252, 6)
+    chk(P + "      the interval, high", float(_lrs.loc[_PICK, "d_tuned_hi"]), 0.000269, 6)
+    chk(P + "    and from the frozen baseline", float(_lrs.loc[_PICK, "d_vs_frozen"]), 0.013279, 6)
+    chk(P + "  shortlisted arms the sealed genes could not separate from the tuned configuration, of four",
+        int(_lrs.indistinguishable.fillna(False).astype(bool).sum()), 1, 0)
+    chk(P + "    the cheapest arm that was resolved as worse, 1,600 trees, by",
+        float(_lrs.loc["lr0.02/1600", "d_vs_tuned"]), -0.002341, 6)
+    chk(P + "      its interval's high end, which does not reach zero", float(_lrs.loc["lr0.02/1600", "d_tuned_hi"]), -0.000990, 6)
+    # measured cost: both arms timed in the same run, so the ratio is the quotable figure
+    for _b, _pick_ms, _anch_ms, _ratio in ((1, 0.088500, 0.139750, 1.58), (100, 0.011798, 0.023575, 2.00), (10_000, 0.009332, 0.018568, 1.99)):
+        chk(P + f"cost at a batch of {_b:,}: the cheap cut, ms per guide", float(_lrc.loc[(_PICK, _b), "ms_per_guide"]), _pick_ms, 6)
+        chk(P + f"  the tuned configuration's", float(_lrc.loc[(_ANCH, _b), "ms_per_guide"]), _anch_ms, 6)
+        chk(P + f"  so the cut is faster by", float(_lrc.loc[(_PICK, _b), "faster_than_tuned"]), _ratio, 2)
+    chk(P + "leaves: the cheap cut", float(_lrc.loc[(_PICK, 1), "leaves"]), 55_853, 0)
+    chk(P + "  the tuned configuration", float(_lrc.loc[(_ANCH, 1), "leaves"]), 112_697, 0)
+    # the standard protocol: what ships carries a lead of its own, and the one difference the 15 folds do resolve
+    chk(P + "standard protocol, the cheap cut: rho", float(_lrf.spearman.mean()), 0.721201, 6)
+    chk(P + "  over 15 folds and", float(_lrf.n_test.sum()), 100_701, 0)
+    for _tag, _col, _other, _d, _lo, _hi, _ahead in (
+            ("crisprHAL 2", "crisprhal", 0.693349, 0.027853, 0.023900, 0.031805, 15),
+            ("the frozen baseline", "frozen_baseline", 0.707398, 0.013803, 0.012707, 0.014900, 15),
+            ("the tuned configuration", "tuned_configuration", 0.723614, -0.002413, -0.002988, -0.001838, 0)):
+        _v = (_lrf.spearman - _lrf[_col]).to_numpy()
+        _h = student_t.ppf(0.975, len(_v) - 1) * _v.std(ddof=1) / np.sqrt(len(_v))
+        chk(P + f"  against {_tag}, their rho", float(_lrf[_col].mean()), _other, 6)
+        chk(P + f"    the paired difference", float(_v.mean()), _d, 6)
+        chk(P + f"      the interval, low", float(_v.mean() - _h), _lo, 6)
+        chk(P + f"      the interval, high", float(_v.mean() + _h), _hi, 6)
+        chk(P + f"      folds it is ahead in, of 15", int((_v > 0).sum()), _ahead, 0)
+    # the cost cut needed no such change: its learning rate was already the best of the five at its own size
+    _cell = pd.read_csv(OUT / "tune_cheap_search.csv").query("n_estimators == 300 and max_depth == 3 and n_columns == 300")
+    chk(P + "the light configuration's cell: its 0.12 is the best of the five learning rates",
+        float(_cell.loc[_cell.rho.idxmax(), "learning_rate"]), 0.12, 4)
+    chk(P + "  what the frozen baseline's 0.05 would have cost it there",
+        float(_cell.query("learning_rate == 0.12").rho.iloc[0] - _cell.query("learning_rate == 0.05").rho.iloc[0]), 0.016959, 6)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

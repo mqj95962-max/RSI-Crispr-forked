@@ -116,9 +116,13 @@ def _results(tree: ast.Module, existing: set[str]) -> list[str]:
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and isinstance(node.left, ast.BinOp) and isinstance(node.left.op, ast.Div):
             mid = node.left.right
             folder.update(id(x) for x in ast.walk(mid) if isinstance(x, (ast.Constant, ast.JoinedStr)))
+    # `ast.walk` descends into an f-string's own pieces, so f"facer_{which}: columns kept" also presents the bare Constant 'facer_',
+    # which ends in an underscore and would prefix-match every result file whose name begins `facer_`. The JoinedStr branch below
+    # already reads the whole template, so its pieces are skipped here.
+    inner = {id(v) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for v in node.values if isinstance(v, ast.Constant)}
     for node in ast.walk(tree):
         lits = []
-        if id(node) in folder:
+        if id(node) in folder or id(node) in inner:
             continue
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             lits.append(node.value)
@@ -129,10 +133,13 @@ def _results(tree: ast.Module, existing: set[str]) -> list[str]:
             if len(base) < 5 or base in (".csv", ".json"):
                 continue
             pre = base.split("{")[0]
+            # prose is not a path: a label like f"facer_{which}: columns kept" would otherwise prefix-match every result file whose name
+            # begins `facer_`. No result file of this project has whitespace in its name, so only a whitespace-free literal can be a template.
+            template = len(base) >= 6 and (base.endswith("_") or "{" in s) and len(pre) >= 4 and not any(c.isspace() for c in base)
             for f in existing:
                 # a literal with a `{` in it is a template (`f"transfer_{name}.csv"`): its text before the brace must be long enough to name something, or a Docker
                 # `--format '{{.Id}}'` literal (empty prefix) would match every result file
-                if f == base or (len(base) >= 6 and (base.endswith("_") or "{" in s) and len(pre) >= 4 and f.startswith(pre)):
+                if f == base or (template and f.startswith(pre)):
                     out.add(f)
     return sorted(out)
 
@@ -312,10 +319,14 @@ Files are grouped by the
 section of `PROGRESS_REPORT.md` that cites them most (or, for a file the report does not name, that cites the module that writes it).
 Within a group the order is alphabetical.
 
-* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus `figures/` (the seven
-  publication figures), `interp_hal_cache/` (the interpretability caches made in the TensorFlow environment) and `rederived/` (the
-  re-derivations of seven result files whose producing code had been lost, kept as evidence that they can be rebuilt,
-  `sgrna/controls/rederive.py`). Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
+* **`results/`** holds every tracked result file in one folder, a file named after the module that writes it, plus three subfolders.
+  `figures/` holds the six figures the paper can use, drawn by `sgrna/paper/figures.py`; a figure whose point the paper does not
+  carry is not kept there, and its drawing code is in `archive/figures_retired.py`, which nothing imports.
+  `interp_hal_cache/` holds the attribution readings the interpretability comparison loads: `hal_*.npz` can only be made in the
+  TensorFlow environment (`sgrna/interpret/hal_readout.py`), `facer_*.npz` are made here, and `interpret/vs_crisprhal_interpret.py`
+  reads both back, so the folder is a store and not a cache its name could be mistaken for. `rederived/` holds re-derivations of
+  twelve result files whose producing code had been lost (`sgrna/controls/rederive.py`): every one of the twelve has the same name as
+  the file it checks, which is why they are kept in a folder of their own rather than merged into `results/`. Until 27 November 2026 the files made after the 11 October 2026 freeze lived in a `post_freeze/` subfolder;
   no file name occurred in both, and the move was made by a script and checked by the audit and `./run_audit.sh --reproduce`.
 * **Role.** *audited*: a number from the file is recomputed by `./run_audit.sh`. *cited*: a document names the file. *receipt*: the
   file is written by a module whose conclusion the report states, without naming the file; it is the evidence for that sentence and
@@ -359,6 +370,11 @@ def results_index(data: dict[str, list[dict]]) -> str:
             sec = next((m["where"] for m in mods if m["where"] not in ("—", "library", "tooling")), "—")
         if f.startswith("results/rederived/"):
             role, sec = "audited" if name in audit else "cited", "re-derived result files (kept as evidence they can be rebuilt)"
+        elif f.startswith("results/interp_hal_cache/"):
+            # the readings are written under names built at run time (`hal_<tag>.npz`), so no module header declares them literally
+            role = "audited" if name in audit else "cited" if any(name in t for d, t in docs.items()) else "receipt"
+            sec = "interpretability readings (hal_* made in the TensorFlow environment, facer_* here; both read back by interpret/vs_crisprhal_interpret.py)"
+            mods = mods or [{"module": "hal_readout"}, {"module": "vs_crisprhal_interpret"}]
         elif "/figures/" in f or name == "figure_manifest.csv":
             role, sec = "figure", "figures"
         elif path.suffix == ".md":

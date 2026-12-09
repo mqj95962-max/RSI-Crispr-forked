@@ -1,0 +1,237 @@
+"""Audit of `PAPER_EDITS.md`: every number that file states about a marked (♄) sentence of the paper, recomputed from the stored file it came from.
+
+`PAPER_EDITS.md` says what is wrong with each marked sentence of the shared Doc, and the argument is carried by numbers read out of
+`results/`. Those numbers are not in the paper and several are in no other document, so without this module they would be the only
+unaudited figures the project writes down. Each check here recomputes one of them from its file by the route the entry claims.
+
+The paper's own figures are not re-checked here: `paper_numbers*` and `report_checks_*` already recompute the numbers the Doc and
+PROGRESS_REPORT quote. What this module covers is the *comparison* each entry makes -- the family the main table leaves out, the window
+cell the search chose, the arm whose interval straddles zero -- and the protocol facts that the entries rest on (how many folds and
+seeds a source file holds, which library fitted it).
+
+Numbers quoted from the paper itself (a table cell, a sentence) sit in `<!-- quoted -->` blocks in `PAPER_EDITS.md` and are exempt from
+the document-token rule in `verify_numbers`, so they are not pinned here either: the defect being reported is that the paper says them.
+Three figures of the human arm (Appendix F.6.1 and F.6.3) and the five rows of Appendix E.7 come from the teammates' files, which the
+fork does not track; `PAPER_EDITS.md` quotes those from the paper and names the shared file, so nothing here reads them.
+
+    ./run_ext.sh sgrna.paper.paper_marks
+
+Same idiom as `report_checks_R8`: `run(chk)` takes `chk(label, got, claimed, dec)` (pass when |got - claimed| <= half a unit in the last
+quoted digit); `got` is computed from a file, `claimed` is the value exactly as `PAPER_EDITS.md` writes it. Labels start 'paper marks: '
+and name the entry of Part 2 they belong to.
+
+An entry whose defect the paper has since fixed is taken out of `PAPER_EDITS.md` and becomes a row of its "Closed" table, which keeps the
+figures the entry rested on. Its checks stay here, marked `(closed)`, so those figures remain audited; entries 1, 4, 5, 6, 9, 10 and 13 are in
+that state since 7 December, the last three because the Doc now carries the numbers they were asking for.
+Entries 15 to 17 were added on 8 December; 15's two figures are pinned by `report_checks_R1` and `paper_numbers_A`, 17 quotes the paper only,
+and 16's are below.
+
+The cohort and protocol behind each number, because the same value recurs for different quantities:
+
+    curated     crisprHAL 2's 33,567-guide release, base 6,169 columns, whole-gene folds, 3 seeds x 5 folds
+                (`ablation_paper_folds_summary.csv`, `curated_joint.csv`); the window arms are the same folds on seed 41 alone
+                (`flank_scale_summary.csv`, `flank_window_tune_summary.csv`)
+    published   Noshay et al.'s 13,880-row matrix, 6,232 columns, five random-row folds on five seeds (`ablation_main.csv`,
+                `gc_strata_ablation.csv`, `shift_null.csv`)
+    transfer    one LightGBM fit per seed on the whole source screen, scored on the whole target screen (`transfer_model.csv`), against
+                five random-row folds inside the target screen (`transfer.csv`)
+    human       Noshay et al.'s human matrix, 16,490 rows and 13,138 distinct 20-mers: five random-row folds on seed 41
+                (`folds_human_base_cv.csv`, `folds_human_base_plus_a_flank.csv`) against twin-grouped folds, 3 seeds x 5
+                (`human_shape_ablation_twin.csv`)
+    kingdom     the columns the E. coli and human matrices share, champion settings, test rows resampled 2,000 times
+                (`kingdom_transfer_boot.csv`)
+
+Run:
+    ./run_ext.sh sgrna.paper.paper_marks      # this module's checks alone (`standalone.run_alone`): one line per check, then the totals; exit 1 on a mismatch
+
+Flags: none. `verify_numbers` calls `run(chk)`, so `./run_audit.sh` covers these too.
+
+Reads:   results/ (the fork's): ablation_main.csv, ablation_paper_folds_summary.csv, curated_joint.csv, flank_scale_summary.csv,
+         flank_window_tune_summary.csv, folds_human_base_cv.csv, folds_human_base_plus_a_flank.csv, gc_strata_ablation.csv,
+         human_shape_ablation_twin.csv, kingdom_transfer_boot.csv, shift_null.csv, transfer.csv, transfer_esp_unseen_guides.csv,
+         transfer_model.csv
+Writes:  nothing.
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+from ..common import OUT
+
+P = "paper marks: "
+
+
+def run(chk) -> None:
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 1 (closed: the exception is stated in the Doc): which protocol each main table is on. The Methods state whole-gene folds and three seeds; these are the files.
+    am = pd.read_csv(OUT / "ablation_main.csv").set_index("experiment")
+    chk(P + "[1] Tables 2 and 9 (published matrix): folds behind the baseline arm, five seeds x five random rows",
+        float(am.loc["baseline", "folds_done"]), 25, 0)
+    fs = pd.read_csv(OUT / "flank_scale_summary.csv").set_index("arm")
+    chk(P + "[1] Table 5 (flank composition): seeds behind the GC window sweep, three since 7 December", float(fs.loc["gc W=250", "seeds"]), 3, 0)
+    chk(P + "[1]   and behind every arm of its parts window and partition", float(fs[fs.part.isin(("window", "partition"))].seeds.min()), 3, 0)
+    chk(P + "[1] Table 4 (genomic offsets): seeds behind the reach ladder", float(fs.loc["family A window shifted 1", "seeds"]), 3, 0)
+    tm = pd.read_csv(OUT / "transfer_model.csv")
+    chk(P + "[1] Table 6 (transfer): fits by a library other than XGBoost", float((tm.model != "lightgbm").sum()), 0, 0)
+    hb = pd.read_csv(OUT / "folds_human_base_cv.csv")
+    chk(P + "[1] Table 7, random-row row (human): folds", float(len(hb)), 5, 0)
+    chk(P + "[1] Table 7, random-row row (human): seeds", float(hb.seed.nunique()), 1, 0)
+    tw = pd.read_csv(OUT / "human_shape_ablation_twin.csv").set_index("arm")
+    chk(P + "[1] Table 7, guide-grouped row (human): folds",
+        float(len(str(tw.loc["h_base", "fold_rho"]).split(";"))), 15, 0)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 4 (closed: the note names the four omitted families): the families Table 3 leaves out, same file and protocol as the families it keeps.
+    ab = pd.read_csv(OUT / "ablation_paper_folds_summary.csv").set_index("family")
+    g = ab["gain_same_selection"]
+    for fam, claimed in (("d_supercoiling", 0.1363), ("i_shape", 0.1174), ("e_nucleoid", 0.0651), ("g_transcription", 0.0455)):
+        chk(P + f"[4] curated, whole-gene folds: increment of {fam}, a family Table 3 omits", float(g[fam]), claimed, 4)
+    kept = ("b_energy", "c_folding", "f_methylation", "j_periodicity", "h_offtarget")
+    chk(P + "[4] curated: largest increment Table 3 does keep besides A and D", float(g[list(kept)].max()), 0.0181, 4)
+    chk(P + "[4] curated: omitted families whose increment beats every kept one besides A and D",
+        float((g[["d_supercoiling", "i_shape", "e_nucleoid", "g_transcription"]] > g[list(kept)].max()).sum()), 4, 0)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 10 (closed: the sentence now says what was tested): the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
+    cj = pd.read_csv(OUT / "curated_joint.csv").set_index("arm")
+    a_rho = float(ab.loc["a_flank", "rho"])
+    chk(P + "[10] curated: family A alone", a_rho, 0.7074, 4)
+    chk(P + "[10] curated: DNA shape (I) on top of family A", float(cj.loc["a_flank+i_shape", "spearman"]) - a_rho, 0.0018, 4)
+    chk(P + "[10] curated: measured supercoiling (K) on top of family A",
+        float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 9 (closed: the ranking holds, the in-plateau maximum does not): "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
+    # ranking are paired over 15 folds: GC against the four base fractions at the nine windows they share, and the 200 nt cell against
+    # its neighbours. The seed-41 cells of the asymmetric search are kept beside them, because the search is what chose 200 nt.
+    import numpy as _np
+    from scipy.stats import t as _t
+    _fsd = pd.read_csv(OUT / "flank_scale.csv")
+    _b = _fsd[_fsd.arm == "base"].set_index(["seed", "fold"]).rho
+    _g = lambda arm: (_fsd[_fsd.arm == arm].set_index(["seed", "fold"]).rho - _b).dropna()
+    _ci = lambda v: (float(v.mean()), float(v.mean() - _t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / _np.sqrt(len(v))),
+                     float(v.mean() + _t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / _np.sqrt(len(v))))
+    w = pd.read_csv(OUT / "flank_window_tune_summary.csv").set_index("arm")
+    chk(P + "[9] curated, seed 41: GC gain at the 200 nt cell the search chose", float(w.loc["gc up=200 down=200", "gain_41"]), 0.1063, 4)
+    chk(P + "[9]   its margin over the 250 nt cell on those five folds", float(w.loc["gc up=200 down=200", "minus_250_250_41"]), 0.0015, 4)
+    chk(P + "[9] curated, three seeds: GC at 200 nt, the highest of the 14 windows", _ci(_g("gc W=200"))[0], 0.1062, 4)
+    chk(P + "[9]   its margin over 250 nt, paired over the 15 folds", _ci(_g("gc W=200") - _g("gc W=250"))[0], 0.0005, 4)
+    chk(P + "[9]     the interval's lower end (it contains zero)", _ci(_g("gc W=200") - _g("gc W=250"))[1], -0.0004, 4)
+    chk(P + "[9]     upper end", _ci(_g("gc W=200") - _g("gc W=250"))[2], 0.0013, 4)
+    chk(P + "[9] curated, three seeds: GC at 250 nt", _ci(_g("gc W=250"))[0], 0.1057, 4)
+    chk(P + "[9]   the four base fractions at the same window", _ci(_g("base4 W=250"))[0], 0.1027, 4)
+    chk(P + "[9]   GC minus the four fractions there, paired", _ci(_g("gc W=250") - _g("base4 W=250"))[0], 0.0030, 4)
+    chk(P + "[9]     lower end of that interval (clear of zero)", _ci(_g("gc W=250") - _g("base4 W=250"))[1], 0.0020, 4)
+    chk(P + "[9]     upper end", _ci(_g("gc W=250") - _g("base4 W=250"))[2], 0.0040, 4)
+    _b4w = sorted(int(a.split("W=")[1]) for a in _fsd.arm.unique() if a.startswith("base4 W="))
+    _lead = {W: _ci(_g(f"gc W={W}") - _g(f"base4 W={W}")) for W in _b4w}
+    chk(P + "[9]   windows of the nine where GC wins with an interval clear of zero", float(sum(1 for v in _lead.values() if v[1] > 0)), 8, 0)
+    chk(P + "[9]     the one that does not is 1,000 nt (1 = yes)", float([W for W, v in _lead.items() if v[1] <= 0] == [1000]), 1, 0)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 5 (closed: the paired row is in Table 6 now): the eSpCas9 retention percentage, with and without the guides the model trained on.
+    u = pd.read_csv(OUT / "transfer_esp_unseen_guides.csv").set_index(["arm", "scope"])["spearman"]
+    esp = tm[(tm.source == "WT-SpCas9") & (tm.target == "eSpCas9") & (tm.arm == "base+a_flank")]
+    loc = pd.read_csv(OUT / "transfer.csv")
+    loc = loc[(loc.dataset == "eSpCas9") & (loc.arm == "base+a_flank") & (loc.cv == "random")].spearman.mean()
+    chk(P + "[5] transfer, all eSpCas9 guides: the arriving rho (base+A)", float(esp.spearman.mean()), 0.6891, 4)
+    chk(P + "[5] transfer, the 25,922 guides absent from the SpCas9 screen: base", float(u[("base", "unseen")]), 0.5585, 4)
+    chk(P + "[5]   base+A", float(u[("base+a_flank", "unseen")]), 0.6615, 4)
+    chk(P + "[5]   family A's increment there", float(u[("base+a_flank", "unseen")] - u[("base", "unseen")]), 0.1030, 4)
+    chk(P + "[5] transfer: the locally trained eSpCas9 rho the retention is divided by", float(loc), 0.7837, 4)
+    chk(P + "[5]   retention on all guides (%)", 100 * float(esp.spearman.mean()) / float(loc), 87.9, 1)
+    chk(P + "[5]   retention on the absent guides alone (%)", 100 * float(u[("base+a_flank", "unseen")]) / float(loc), 84.4, 1)
+    # the paired re-measurement that settles the entry (section 72): local and arriving on the same held-out rows of the target's
+    # grouped folds, three seeds, the XGBoost champion on both sides.
+    _rt = pd.read_csv(OUT / "transfer_retention.csv")
+    def _esp(arm, rows):
+        g = _rt[(_rt.source == "WT-SpCas9") & (_rt.target == "eSpCas9") & (_rt.arm == arm) & (_rt.rows == rows)].set_index(["seed", "fold"])
+        return g.arriving / g.local, g.arriving, g.local
+    for _rows, _lab2, _loc2, _arr2, _ret2, _lo2, _hi2, _n2 in (
+            ("all held-out", "all held-out rows", 0.7888, 0.6936, 87.9, 87.8, 88.0, 11898),
+            ("absent from the source library", "the guides absent from the SpCas9 screen", 0.7843, 0.6664, 85.0, 84.7, 85.2, 5184)):
+        _r2, _a2, _l2 = _esp("base+a_flank", _rows)
+        chk(P + f"[5] paired, eSpCas9, {_lab2}: held-out rows per fold", float(_rt[(_rt.target == "eSpCas9") & (_rt.rows == _rows)].n_rows.mean()), _n2, 0)
+        chk(P + f"[5]   the target's own model", float(_l2.mean()), _loc2, 4)
+        chk(P + f"[5]   the arriving model on the same rows", float(_a2.mean()), _arr2, 4)
+        chk(P + f"[5]   retention (%)", 100 * float(_r2.mean()), _ret2, 1)
+        _w2 = float(_t.ppf(0.975, len(_r2) - 1) * _r2.std(ddof=1) / _np.sqrt(len(_r2)))
+        chk(P + f"[5]     interval, lower end (%)", 100 * (float(_r2.mean()) - _w2), _lo2, 1)
+        chk(P + f"[5]     upper end (%)", 100 * (float(_r2.mean()) + _w2), _hi2, 1)
+    _d5 = _esp("base+a_flank", "all held-out")[0] - _esp("base+a_flank", "absent from the source library")[0]
+    chk(P + "[5] paired: points of retention the shared library is worth", 100 * float(_d5.mean()), 2.96, 2)
+    chk(P + "[5]   its interval, lower end", 100 * (float(_d5.mean()) - float(_t.ppf(0.975, 14) * _d5.std(ddof=1) / _np.sqrt(15))), 2.67, 2)
+    chk(P + "[5]   upper end", 100 * (float(_d5.mean()) + float(_t.ppf(0.975, 14) * _d5.std(ddof=1) / _np.sqrt(15))), 3.24, 2)
+    _g5 = _esp("base+a_flank", "absent from the source library")[1] - _esp("base", "absent from the source library")[1]
+    chk(P + "[5]   family A's share of the arriving rho on those unseen guides", float(_g5.mean()), 0.1031, 4)
+    _l5 = _esp("base+a_flank", "absent from the source library")[0] - _esp("base", "absent from the source library")[0]
+    chk(P + "[5]   the retention it adds there (points)", 100 * float(_l5.mean()), 2.84, 2)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 6 (closed: the sentence is defensible on one protocol): the human arm's three estimates. The two the main text reports are on different fold counts.
+    ha = pd.read_csv(OUT / "folds_human_base_plus_a_flank.csv")
+    chk(P + "[6] human, five random-row folds on seed 41: base", float(hb.spearman.mean()), 0.3819, 4)
+    chk(P + "[6]   base+A", float(ha.spearman.mean()), 0.4343, 4)
+    chk(P + "[6]   the increment", float(ha.spearman.mean() - hb.spearman.mean()), 0.0525, 4)
+    chk(P + "[6] human, twin-grouped folds (3 seeds x 5): base", float(tw.loc["h_base", "spearman"]), 0.3063, 4)
+    chk(P + "[6]   base+A", float(tw.loc["h_base+A", "spearman"]), 0.3289, 4)
+    chk(P + "[6]   the increment, the figure the main text quotes",
+        float(tw.loc["h_base+A", "spearman"] - tw.loc["h_base", "spearman"]), 0.0226, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entries 7 and 11: the only bootstrapped cross-kingdom intervals in the project are on the shared-column arm, and the
+    # direction coming back includes zero before family A is added to anything.
+    kb = pd.read_csv(OUT / "kingdom_transfer_boot.csv").set_index(["direction", "settings"])
+    e2h, h2e = ("ecoli -> human", "champion"), ("human -> ecoli", "champion")
+    chk(P + "[7] kingdom, shared columns: E. coli -> human", float(kb.loc[e2h, "spearman"]), -0.0465, 4)
+    chk(P + "[7]   lower end", float(kb.loc[e2h, "ci_lo"]), -0.0612, 4)
+    chk(P + "[7]   upper end", float(kb.loc[e2h, "ci_hi"]), -0.0311, 4)
+    chk(P + "[7] kingdom, shared columns: human -> E. coli", float(kb.loc[h2e, "spearman"]), -0.0157, 4)
+    chk(P + "[7]   lower end", float(kb.loc[h2e, "ci_lo"]), -0.0323, 4)
+    chk(P + "[7]   upper end, above zero", float(kb.loc[h2e, "ci_hi"]), 0.0009, 4)
+
+    # Part 2, entry 16 (new, 8 December): Appendix F.3 prints a bootstrap interval for this run that the run does not hold. Its second
+    # figure is more negative than any arm of the file, and the direction it reports as excluding zero is the one that does not.
+    chk(P + "[16] kingdom: the most negative transfer in the file, over both directions and both settings", float(kb.spearman.min()), -0.0465, 4)
+    chk(P + "[16]   arms whose interval excludes zero (the two E. coli -> human rows)", float(kb.excludes_zero.sum()), 2, 0)
+    chk(P + "[16]   human -> E. coli at the champion's settings: the interval reaches above zero", float(kb.loc[h2e, "ci_hi"] > 0), 1, 0)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 13 (closed: the table has an increment column now): the GC-strata table carries no increment column, and the increment is what varies across the strata.
+    gs = pd.read_csv(OUT / "gc_strata_ablation.csv").pivot_table(index="stratum", columns="arm", values="spearman")
+    d = gs["a_flank"] - gs["baseline"]
+    chk(P + "[13] published, protospacer-GC strata: family A's increment in the lowest stratum (0.20-0.40)", float(d.loc[0]), 0.1277, 4)
+    chk(P + "[13]   in the 0.55-0.60 stratum, where it is smallest", float(d.loc[3]), 0.0460, 4)
+    chk(P + "[13]   the stratum it is smallest in", float(int(d.idxmin())), 3, 0)
+    # the other three strata, which went into the paper's Table 3.5 as a new column on 7 December
+    for _st, _rng, _claim in ((1, "0.40-0.50", 0.0752), (2, "0.50-0.55", 0.0595), (4, "0.60-0.85", 0.0580)):
+        chk(P + f"[13]   in the {_rng} stratum", float(d.loc[_st]), _claim, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 18 (new, 8 December): Table 5's purine and amino cells hold the span of each family's fourteen window estimates,
+    # not an interval, which is what the caption now claims they are. Each arm's own interval contains zero.
+    _pa = pd.read_csv(OUT / "flank_scale_summary.csv")
+    _pa = _pa[_pa.part == "partition"]
+    for _fam, _lo, _hi in (("purine", -0.0006, 0.0002), ("amino", -0.0006, 0.0006)):
+        _f = _pa[_pa.arm.str.startswith(_fam)]
+        chk(P + f"[18] curated, {_fam} windows: arms in the family", float(len(_f)), 14, 0)
+        chk(P + f"[18]   the smallest of their gains", float(_f.gain.min()), _lo, 4)
+        chk(P + f"[18]   the largest", float(_f.gain.max()), _hi, 4)
+        chk(P + f"[18]   arms whose own interval excludes zero", float(((_f.gain_lo > 0) | (_f.gain_hi < 0)).sum()), 0, 0)
+    _w = _pa[_pa.arm == "purine W=400"].iloc[0]
+    chk(P + "[18] curated: the widest single arm, purine at 400 nt", float(_w.gain), -0.0006, 4)
+    chk(P + "[18]   lower end", float(_w.gain_lo), -0.0017, 4)
+    chk(P + "[18]   upper end", float(_w.gain_hi), 0.0004, 4)
+
+    # ------------------------------------------------------------------------------------------------------------------------------
+    # Part 2, entry 12: Appendix E.4's table cannot be a rebuild at 1 bp -- it re-pairs stored rows, so it starts at 1 kb.
+    sn = pd.read_csv(OUT / "shift_null.csv")
+    chk(P + "[12] published, shift null: the smallest non-zero offset the table holds (bp)",
+        float(sn.loc[sn.shift_bp > 0, "shift_bp"].min()), 1000, 0)
+    chk(P + "[12]   offsets below 1 kb", float((sn.shift_bp.between(1, 999)).sum()), 0, 0)
+
+
+if __name__ == "__main__":
+    from .standalone import run_alone
+
+    run_alone(run, "paper")

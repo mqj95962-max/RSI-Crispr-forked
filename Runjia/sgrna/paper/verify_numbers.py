@@ -7,9 +7,12 @@ result. Tolerance is half a unit in the last quoted digit.
 Report section: Part 4.
 
 How it is organised: `main()` calls `chk(label, computed, claimed, decimals)` once per number and prints one line each ("ok" or "BAD"); the labels start with the report section they check ("16.1 ...", "22.4 ...").
-After its own checks it runs the other audit modules, so one command covers everything: `paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
+After its own checks it runs the other audit modules, so one command covers everything: `paper_marks` (the numbers `PAPER_EDITS.md` states about each marked sentence of the shared Doc),
+`paper_numbers` (the paper text, in turn `paper_numbers_A` to `D`), `report_numbers` (the report, `report_checks_R1` to `R8` and
 `report_checks_CIT`, the citations), the hooks of `hooks.py` (the audit's only imports of experiment code), the import sweep with its static scans (section 22.4, `import_check`), the pointers that documents name
 (`doc_refs`) and the generated indexes (`code_map`). It ends with the count of checks and mismatches and exits 1 if any number is off, so `./run_audit.sh` can gate a pipeline.
+Before that total it prints a NOTE when `<project root>/RSI-Crispr` is not checked out, because the checks that read a teammate's files there are guarded by `exists()` and skip
+silently: without the notice a green total would stand for 64 fewer checks than the same command runs with those files present.
 
 Run:
     ./run_audit.sh                       # every check; several minutes (the import sweep and the refits of the audit hooks dominate)
@@ -20,7 +23,9 @@ Flags: none.
     environment variable AUDIT_RAW=PATH      also write every check as JSON (label, computed, claimed, decimals) at full precision to PATH; the printed lines keep five decimals
     environment variable RSI_AUDIT_HEAVY=1   (read by `report_checks_R2`) redo the refit that is otherwise taken from its stored file (about a minute)
 
-Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `results/INDEX.md`; the source of every module (for the static scans).
+Reads:   every file under results/ that a check names; the documents `PROGRESS_REPORT.md`, `results/RESULTS.md`, `CODE_MAP.md`, `PAPER_EDITS.md`, `results/INDEX.md`;
+         whether `<project root>/RSI-Crispr` (the shared repository, a teammate's files) exists, for the notice above;
+         `models/facer.json` and `models/facer_default.json` (the shipped models' settings, through `report_checks_R6`); the source of every module (for the static scans).
 Writes:  nothing under results/ (the import sweep is run with `write=False`, so the stored `import_check.json` receipt is not touched).
 """
 from __future__ import annotations
@@ -477,7 +482,12 @@ def main():
     chk("19 our replicate agreement -> our ceiling", math.sqrt(sb(0.8097)), 0.946, 3)
     chk("19 understatement at r=0.71", math.sqrt(sb(0.71)) - 0.7, 0.211, 3)
     chk("19 understatement at r=0.77", math.sqrt(sb(0.77)) - 0.7, 0.233, 3)
-    chk("19 tuned model as % of our ceiling", 0.7314 / 0.946 * 100, 77.3, 1)
+    _cf = pd.read_csv(OUT / "tune_confirm.csv").set_index("arm")
+    _hd = float(_cf.loc["d099x", "rho"])        # the headline figure: the tuned model on the 1,204 genes no search touched
+    chk("19 headline model (tuned, untouched CONFIRM genes) as % of our ceiling", _hd / 0.946 * 100, 76.3, 1)
+    chk("19   its gap to our ceiling", 0.946 - _hd, 0.2245, 4)
+    chk("19   its gap to the second estimator's ceiling (0.942)", 0.942 - _hd, 0.2205, 4)
+    chk("19 the same model in gene-grouped CV, where its settings were chosen, as % of our ceiling", 0.7314 / 0.946 * 100, 77.3, 1)
 
     print("20 our own two questions")
     rc = pd.read_csv(OUT / "novel_relative_composition.csv").set_index("columns")
@@ -583,14 +593,19 @@ def main():
     print("figures: ACS geometry and completeness")
     import os
     man = pd.read_csv(OUT / "figure_manifest.csv")
-    chk("figures produced", float(len(man)), 7, 0)
-    chk("widest figure within the 7.0 in double-column limit", float(man.width_in.max()), 7.0, 2)
+    chk("figures produced", float(len(man)), 6, 0)
+    # the widest width was pinned at 7.0 while the retired set held a figure drawn to the full double-column limit; the limit itself
+    # is what matters, and the line below checks it
     chk("no figure exceeds the 7.0 in limit", 0.0 if (man.width_in > 7.0 + 1e-6).any() else 1.0, 1, 0)
     chk("deepest figure within the 9.167 in limit", 1.0 if (man.height_in <= 9.167).all() else 0.0, 1, 0)
-    chk("single-column figure is within 3.33 in", float(man.width_in.min()), 3.33, 2)
+    # ACS takes a figure at a single column (<= 3.33 in) or across two (4.167 to 7.0 in), and nothing in between. Until 9 December
+    # the set held one single-column figure and this line pinned its width; the paper set is all double-column, so the rule is checked
+    # as a rule instead of as a number.
+    _legal = ((man.width_in <= 3.33 + 1e-6) | ((man.width_in >= 4.167 - 1e-6) & (man.width_in <= 7.0 + 1e-6))).all()
+    chk("every figure is a legal ACS column width (<= 3.33 single, 4.167 to 7.0 double)", 1.0 if _legal else 0.0, 1, 0)
     _fd = OUT / "figures"
-    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 7, 0)
-    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 7, 0)
+    chk("every figure has a vector PDF", float(sum((_fd / f"{n_}.pdf").exists() for n_ in man.figure)), 6, 0)
+    chk("every figure has a 600 dpi PNG", float(sum((_fd / f"{n_}.png").exists() for n_ in man.figure)), 6, 0)
 
     print("figure 2: the shift null, against a de-duplicated baseline")
     _sh = pd.read_csv(config.RESULTS / "shift_null.csv").sort_values("shift_bp")
@@ -656,7 +671,7 @@ def main():
     lb = pd.read_csv(OUT / "local_sequence_bound_summary.csv").set_index(["arm", "matrix"])
     lr = pd.read_csv(OUT / "local_sequence_bound.csv")
     chk("22.3 folds measured", float(len(lr)) / 6, 15, 0)                      # 3 matrices x 2 configurations per fold
-    chk("22.3 base+A at the tuned configuration reproduces the headline rho",
+    chk("22.3 base+A at the tuned configuration reproduces the gene-grouped CV rho (0.7314, not the 0.7215 headline)",
         float(lr[(lr.matrix == "base+A") & (lr.arm == "d099x")].rho.mean()), 0.7314, 4)
     chk("22.3 base+A at the champion", float(lr[(lr.matrix == "base+A") & (lr.arm == "champion")].rho.mean()), 0.7151, 4)
     for arm, mat, rho_, dl, lo_, hi_, npick in (
@@ -979,15 +994,25 @@ def main():
     _sha = [hashlib.sha1((_sg.parent / f).read_bytes()).hexdigest() for f in _tracked]
     chk("results/: files whose bytes duplicate another tracked file", float(len(_sha) - len(set(_sha))), 0, 0)
 
-    print("the code map's hand-written tour: every number in it appears in the project's own documents")
-    _ov = (_sg.parent / "CODE_MAP.md").read_text().split("<!-- generated:begin -->")[0]      # the tour, not the generated tables (their line counts are computed)
+    print("the derivative documents: every number in them appears in the project's own documents")
     _src = "\n".join((_sg.parent / f).read_text() for f in ("PROGRESS_REPORT.md", "results/RESULTS.md", "EXTENSION_LOG.md", "README.md"))
     _norm = lambda t: t.replace("\u2212", "-")
-    _toks = sorted({m.lstrip("+-") for m in re.findall(r"[+\-]?\d+\.\d{2,}|\d{1,3}(?:,\d{3})+", _norm(_ov))})
-    _missing = [t for t in _toks if not re.search(r"(?<![\d.,])" + re.escape(t) + r"(?![\d])", _norm(_src))]
-    chk("CODE_MAP.md (hand-written part): numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
-    for t in _missing[:10]:
-        print(f"      not found anywhere: {t}")
+    _derived = (
+        # the tour, not the generated tables (their line counts are computed)
+        ("CODE_MAP.md (hand-written part)", (_sg.parent / "CODE_MAP.md").read_text().split("<!-- generated:begin -->")[0]),
+        # the list of edits the paper needs: its own numbers must resolve, but what it quotes from the paper is the defect it reports, so those blocks are exempt
+        ("PAPER_EDITS.md", re.sub(r"<!-- quoted:begin -->.*?<!-- quoted:end -->", "", (_sg.parent / "PAPER_EDITS.md").read_text(), flags=re.S)),
+    )
+    for _doc, _text in _derived:
+        _toks = sorted({m.lstrip("+-") for m in re.findall(r"[+\-]?\d+\.\d{2,}|\d{1,3}(?:,\d{3})+", _norm(_text))})
+        _missing = [t for t in _toks if not re.search(r"(?<![\d.,])" + re.escape(t) + r"(?![\d])", _norm(_src))]
+        chk(f"{_doc}: numbers quoted that appear in no project document", float(len(_missing)), 0, 0)
+        for t in _missing[:10]:
+            print(f"      not found anywhere: {t}")
+
+    print("the marks on the paper: every number PAPER_EDITS.md states about a marked sentence, recomputed from its file")
+    from . import paper_marks
+    paper_marks.run(chk)
 
     print("the paper (point form): every number in it, recomputed from its stored file")
     from . import paper_numbers
@@ -1015,6 +1040,18 @@ def main():
     import os
     if os.environ.get("AUDIT_RAW"):
         json.dump(RAW, open(os.environ["AUDIT_RAW"], "w"))
+
+    # Five modules read a teammate's files from the shared repository beside the fork, and every one of those checks is guarded by
+    # `exists()`. The shared repository stopped being kept checked out on 7 December (EXTENSION_LOG.md section 75), so without this
+    # notice a green total would quietly stand for 65 fewer checks than the same command ran that morning.
+    _teammates = config.ROOT / "RSI-Crispr"
+    if not _teammates.exists():
+        print(f"\n  NOTE  the teammates' files are not on this machine: {_teammates} is not checked out, so every check that")
+        print("        reads them is skipped -- Jacky's orientation and cross-kingdom tables (report_checks_R4, R5, R7, R8) and")
+        print("        the teammate's human gene/random-partition folds `folds_hdisc_grp_*` (R5). That was 65 checks on 8 December")
+        print("        2026, measured by running the audit both ways; the count of skipped checks is quoted rather than the two")
+        print("        totals, which move with every check the project adds.")
+        print(f"        git clone https://github.com/smal-boi/RSI-Crispr.git {_teammates}      restores them.")
     print(f"\n{n} checks, {len(bad)} mismatches")
     for b in bad:
         print("  MISMATCH", b)

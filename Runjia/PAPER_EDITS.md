@@ -1,0 +1,203 @@
+# Edits the paper needs
+
+The live paper is two tabs of the shared Doc, **Actual Report (Uncut)** and **Appendix**. This file lists what is still
+outstanding in them, and nothing else: the record of what has already been changed, and when, is in `EXTENSION_LOG.md` sections
+70 and 72 to 80.
+
+Two markers are used in the Doc, and nothing else is ever written there from this side:
+
+* **♄** -- the sentence is wrong or questionable. The reason, the number that settles it and a suggested wording are below.
+* **🜸** -- the words were written from this side, not by a person. The report has to read as human-written, so each of
+  these has to be rewritten in the authors' own voice; the measurement each one states has been recomputed from its stored file
+  and can stay.
+
+**Wording is never fixed from this side** (the user, 7 December: "never fix the wording ones, only mark them out. the report needs
+to be human written"). Numbers, cells, rows and columns have been corrected in the Doc when asked for; prose is marked and left
+for a person.
+
+Counted in the Doc at 12:10 on 8 December: **ten ♄**, five in the report tab and five in the appendix, and **no 🜸**. The
+marker has now done its work twice: the teammate rewrote all thirteen 🜸 passages of 7 December in their own words and took the
+marks off, and the one placed on Table 8's caption the next morning is gone too -- deleted rather than rewritten, with an interval
+statement of their own put on Table 5's caption instead, which is what entry 18 is about. Entry numbers below are the original
+ones, because `EXTENSION_LOG.md`, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them; 15 to 18 are new. The
+teammate edits the Doc between sessions, so every count here holds for the time it was taken.
+
+Every number here is recomputed from its stored file by `paper_marks.py`, and the audit requires each to appear in
+`PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`. What the paper itself says sits between `quoted`
+comments and is exempt from both rules: a number the paper got wrong can satisfy neither.
+
+## ♄ — the ten marks
+
+### Part 1, entry 1 — Table 11's first row, and the sentence under the table (two marks)
+
+<!-- quoted:begin -->
+> Default FACER
+<!-- quoted:end -->
+
+*Default* reads as "at the library's defaults", and these settings are not: 400 trees, depth 4, learning rate 0.05 and 300 columns
+were settled by one-knob sweeps before the 11 October freeze, where XGBoost's own defaults are 100 trees, depth 6 and learning
+rate 0.3. The project calls this configuration the frozen baseline for that reason. Table 10's row was renamed *Untuned FACER* in
+the Doc and its mark removed, which is wrong the same way. The released files are `facer` (tuned) and `facer_default` (the
+baseline), so the label does name a file; Tables 10 and 11 are otherwise right, because their rows are configurations and a
+shipped file carries no held-out number.
+
+**Suggested:** *FACER (pre-tuning baseline)* in Tables 10 and 11, and one clause in the Methods saying the baseline is the
+configuration this work froze on 11 October rather than library defaults.
+
+### Part 1, entry 4 — Appendix F.5.1: a CRISPRi result stated as an *E. coli* result
+
+<!-- quoted:begin -->
+> Family A was revealed to mainly be a proxy for coding-strand / purine context for E. coli, and hence we wanted to test if this is
+> the same for human.
+<!-- quoted:end -->
+
+That belongs to the CRISPRi screens, where one binary strand column beats the whole 348-column family inside essential genes
+(0.6621 against 0.5265 under 100 kb blocks). On the cutting screen, which is this paper's dataset, the purine fraction adds
+nothing at any of 14 windows -- which is what the paper's own Table 5 now says, so as written the sentence contradicts it.
+
+**Suggested:** name the screen ("in the CRISPRi screens Family A behaves largely as a proxy for the targeted strand, so we checked
+whether the human arm behaves the same way"), or drop the *E. coli* clause.
+
+### Part 2, entry 11 — Discussion: a cross-kingdom comparison the data cannot resolve
+
+<!-- quoted:begin -->
+> Family A's relatively better transfer performance suggests that certain contextual relationships may be more conserved than
+> guide-derived relationships, but the low absolute correlations indicate that these relationships are insufficient for reliable
+> cross-kingdom prediction.
+<!-- quoted:end -->
+
+The second half is the honest one. "Relatively better" compares Table 8's Family A rows, which are single fits with no interval,
+against a baseline row whose human → *E. coli* interval runs from −0.016 to +0.001 and therefore contains zero: an arm that cannot
+be separated from no transfer at all is not a baseline a difference can be measured against.
+
+**Suggested:** make the comparison explicitly unresolved, or drop the first clause and keep the conclusion.
+
+### Part 2, entry 12 — Appendix E.4: the sentence describes the other control
+
+<!-- quoted:begin -->
+> Family A was rebuilt at a genomic coordinate shifted by [equation] bp from the true cut site.
+<!-- quoted:end -->
+
+Table 3.3 under it is not a rebuild: that arm re-pairs the *stored* family A rows to a circularly shifted position, which is why
+its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome arm is the main text's Table 4. The offset itself is
+there, in an equation element, so only the description is wrong.
+
+**Suggested:** "Each guide was given the Family A row of a position shifted 1 kb or more along the chromosome, so that the column
+distributions and the autocorrelation are preserved and only the correspondence to the guide is broken."
+
+### Part 2, entry 14 — Appendix E.7: correct, and unreferenced
+
+<!-- quoted:begin -->
+> Table 3.6. Controls
+<!-- quoted:end -->
+
+Every number checks out against the teammates' files. Two things remain. The main text never mentions TSS orientation, recA, the
+replichores or mappability, so five controls sit in the appendix with nothing pointing at them; and the two TSS rows belong
+together, because the table already gives
+
+<!-- quoted:begin -->
+> TSS orientation: Δ = +0.0507, [0.0202, 0.0822]; P(Δ≤0) = 0 — TSS matched: Δ = +0.0247, [-0.0027, 0.0531]; one-sided P = 0.0405
+<!-- quoted:end -->
+
+so the matched version's interval contains zero while the unmatched one's does not.
+
+**Suggested:** one sentence in the Results pointing at the table, and quote both TSS rows wherever the direction result is used.
+
+### Part 2, entry 15 — Results: the 412-column claim, quoted without its interval (marked 7 December, on request)
+
+<!-- quoted:begin -->
+> Reducing the published feature representation from 6,232 to 412 candidate features ... resulted in a negligible difference in
+> predictive performance of Δρ = 0.00003 under an identical 300-feature selection.
+<!-- quoted:end -->
+
+The figure is right. Two things are missing. The difference of 0.00003 carries a paired interval of [−0.0029, +0.0030], and
+without it "negligible" is an assertion rather than a result; and it is a result about the published matrix under a 300-column
+budget, which does not carry to the curated cohort -- on 4,000 training rows of the same folds the 412 columns are *ahead* by
++0.0076 [+0.0052, +0.0099].
+
+**Suggested:** quote the interval with the difference, and say which matrix and which column budget the comparison was run under.
+
+### Part 2, entry 16 — Appendix F.3: a bootstrap interval that is in no file (new, 8 December)
+
+<!-- quoted:begin -->
+> Bootstrap CI (shared-column transfer, 17,421 human guides, 2,000 resamples): E. coli → Human: −0.048 with CI [−0.062, −0.033]
+> Human → E. coli: −0.056 with CI [−0.073, −0.038]
+<!-- quoted:end -->
+
+The run this describes is `kingdom_transfer_boot.csv`, and it does not say this. At the champion's settings it gives *E. coli* →
+human −0.046 [−0.061, −0.031] and human → *E. coli* −0.016 [−0.032, +0.001]; no arm of the file, under either setting, is as
+negative as the appendix's second figure, and the human → *E. coli* interval contains zero where the appendix has it excluding
+zero by a wide margin. Both committed versions of the file, 16 October and 23 November, hold the same four arms, so the sentence is
+not quoting an earlier version of it either. The conclusion is unaffected -- no transfer, in either direction -- but this is the
+project's only significance claim about the cross-kingdom result, and as printed one half of it is wrong.
+
+**Suggested:** the pair above, which is what `PROGRESS_REPORT.md` quotes and what Table 8's first row now carries, with "champion
+settings both sides" and the fact that the human → *E. coli* interval includes zero.
+
+### Part 2, entry 17 — Appendix F.3: the provenance row for Table 8 (new, 8 December)
+
+<!-- quoted:begin -->
+> Aligned-flank transfer file (used in Table 8 of report) | -0.0489 | family_a_kingdom_transfer.csv
+<!-- quoted:end -->
+
+True until 8 December, when Table 8's first row was replaced, on request, by the bootstrapped pair from
+`kingdom_transfer_boot.csv` so that the row could carry an interval at all (see below). That row now reads −0.046 [−0.061, −0.031]
+and −0.016 [−0.032, +0.001], and this cell names the wrong file for it. The aligned-flank file is still where Table 8's three
+Family A rows come from.
+
+**Suggested:** keep the row and say it is the first row's earlier figure, or point it at the Family A rows, which are the ones it
+still describes.
+
+### Part 2, entry 18 — Table 5's caption against its purine and amino rows (new, 8 December)
+
+<!-- quoted:begin -->
+> Table 5: Predictive value of flanking sequence composition (95% confidence intervals reported)
+<!-- quoted:end -->
+
+The GC and four-base rows do carry 95% intervals. The purine and amino rows do not: their cells
+
+<!-- quoted:begin -->
+> 0 [−0.0006, +0.0002)   0 [−0.0006, +0.0006)
+<!-- quoted:end -->
+
+give the **span of the fourteen window estimates** of each family, smallest to largest, which is why they are so much narrower
+than the intervals two rows up. Each of those 28 arms has its own 95% interval and every one of them contains zero
+(`flank_scale_summary.csv`, partition arms, three seeds); the widest single arm is purine at 400 nt, −0.0006 [−0.0017, +0.0004].
+The two cells said "all arms −0.0006 to +0.0002" before they were put into brackets, and it is the bracket shape plus the new
+caption that makes them read as intervals.
+
+**Suggested:** say in the caption which column carries the intervals ("95% confidence intervals where a window length was
+selected; the purine and amino rows give the span of the fourteen window estimates"), or put the two cells back into words.
+
+## 🜸 — none
+
+Nothing in either live tab is written from this side. The sentence this file listed here at 00:40 -- the one on Table 8's caption
+giving the interval definition -- was deleted during the morning, so what it said is outstanding again and is in the Table 8
+section below.
+
+**Not marked, and why.** Numbers that replaced numbers in cells that already existed -- Tables 5, 6 and 8 and Appendix Table 3.5
+-- are measurements put there on instruction, so they carry no authorship and are left unmarked. Whole rows and columns added from
+this side are marked at their label or header, which is the only prose in them.
+
+## Table 8 — the three rows that still carry no interval
+
+The first row is bootstrapped; rows 2 to 4 are single fits, and the fork cannot give them an interval. The bootstrap resamples the
+test rows of a transfer the fork runs itself, on the 6,216 columns the two published matrices share -- and on the human side those
+shared columns carry no family A, which is why that arm is the only one the fork can resample. The three Family A rows come from
+the teammate's aligned-flank run, which builds family A on both sides and stores one ρ per arm rather than per-guide predictions,
+so there is nothing to resample without re-running their pipeline.
+
+**Either** re-run that pipeline with a test-row bootstrap and fill all four rows, **or** leave the three rows as point estimates
+and say so in the caption.
+
+As it stands the caption says neither. Table 5's new parenthetical cannot simply be copied across: in Table 8 only the first row
+carries intervals, so "(95% confidence intervals reported)" there would claim three rows have what they do not. What the caption
+needs, in the authors' words, is that the first row's interval is a 95% percentile interval over 2,000 resamples of the test rows
+and that the Family A rows are single fits.
+
+## One thing to decide
+
+The lowest flank-GC decile is computed twice, with different answers. The paper quotes a mean activity of -3.154 and a gap of about
+3.16 units, which is `signal_decile.csv` exactly; `PROGRESS_REPORT.md` quotes -3.09 and a gap of 3.10 [-3.37, -2.78] from a second
+module. Both are audited against their own file, so neither is stale -- the same quantity comes out slightly differently from two
+code paths, and the paper's figure is the one tied to the decile table it describes. Worth deciding which the project quotes, once.

@@ -2116,7 +2116,7 @@ Left alone on purpose: `tuned_settings`, `compact_model`, `interp_extra`, `vs_cr
 
 ## 49. The crisprHAL 2 cross-kingdom file replaced by its rerun; every module header documents its flags; `PAPER_FLOW.md` deleted, `CODE_OVERVIEW.md` merged into `CODE_MAP.md`, the README rewritten as a step-by-step guide (29 Nov; the user: "replace the euk_crisprhal.csv with the rerun and update the report. also, try to write a bit of documentation for all code blocks--maybe a list of flags and what they do at the start of each file or something", then "delete paper_flow. merge code_map and code_overview. also, change the readme to be like, proper documentation for a step-by-step guide on how to run the model", then "update the merged file too")
 
-**`euk_crisprhal.csv` replaced.** `data/interim/post_freeze/transfer_vs_crisprhal/euk_crisprhal.csv` (outside the repository; the 23-nt crisprHAL 2 scored on the eleven eukaryotic tables) is now the file written by `vs_crisprhal --condition transfer-tf` from the present inputs (`ecoli_23.csv`, `euk_23.csv`, `esp_contexts.csv`, all byte-equal to the ones the rerun read; two independent runs equal each other to the last digit). `--condition transfer-report` then rewrote `transfer_vs_crisprhal_kingdom.csv` (only the two crisprHAL columns changed: `crisprhal_core23` by up to 0.0225, `crisprhal_retained` by up to 0.0435; the nuclease file is byte-equal) and `./run_ext.sh sgrna.paper.figures_paper --fig transfer` redrew `p_fig3_transfer` (panel b; the squares moved by at most 0.02).
+**`euk_crisprhal.csv` replaced.** `data/interim/post_freeze/transfer_vs_crisprhal/euk_crisprhal.csv` (outside the repository; the 23-nt crisprHAL 2 scored on the eleven eukaryotic tables) is now the file written by `vs_crisprhal --condition transfer-tf` from the present inputs (`ecoli_23.csv`, `euk_23.csv`, `esp_contexts.csv`, all byte-equal to the ones the rerun read; two independent runs equal each other to the last digit). `--condition transfer-report` then rewrote `transfer_vs_crisprhal_kingdom.csv` (only the two crisprHAL columns changed: `crisprhal_core23` by up to 0.0225, `crisprhal_retained` by up to 0.0435; the nuclease file is byte-equal) and <!-- docrefs:ignore:begin -->`./run_ext.sh sgrna.paper.figures_paper --fig transfer`<!-- docrefs:ignore:end --> redrew `p_fig3_transfer` (that module was merged into `sgrna.paper.figures` on 9 December and the figure renamed `extra_transfer`; section 83) (panel b; the squares moved by at most 0.02).
 
 | number quoted | before | after |
 |---|---|---|
@@ -2283,7 +2283,7 @@ share of the aligned gain (the retention). The nearest-guide arms (`displacement
 
 **Result.** 56 draws and 61 fits (five final refits), about 5.1 GPU hours (the 16 October search: 28 draws, 33 fits, about 3.0). The published configuration (draw 0) won the inner search in three folds (1, 4, 5); folds 2 and 3 chose draws 8 and 3. Outer rho of the refitted models: 0.6895, 0.7028, 0.7052, 0.6969, 0.6983, mean 0.6985, against 0.6971 for the published configuration on the same folds (+0.0014; per fold +0.0040, +0.0040, +0.0074, -0.0053, -0.0029) and 0.6987 for the 16 October search. The published configuration's own outer rho moves by about 0.003 between runs of the same fold (fold 4: 0.6993, 0.7022, 0.6969), so a gain of 0.0014 is inside run-to-run noise. FACER's tuned model is ahead of the searched crisprHAL 2 by +0.0227 and its default model by +0.0096, in all five folds each. So the longer search finds nothing that changes the comparison; Browne et al. tuned learning rate, batch size, epochs, input length and the read-count cutoff and left the architecture alone, and this search also varies the architecture and regularisation.
 
-**Not changed.** `PROGRESS_REPORT.md` and the Doc still describe the 16 October search (28 draws, 33 fits, about 3.0 GPU hours, the published configuration winning four folds of five); whether to quote the longer search instead is the user's call. `results/crisprhal_matched_folds.csv` is untouched.
+**Put into the report (3 Dec; the user: "update the report on github with new work on tuning crisprhal2").** `PROGRESS_REPORT.md` now describes all three searches in five places: headline claim 6, the Part 4 product-level-claim table row, "What the comparison claims", the Part 5 search-effort paragraph and the "Search effort in the head-to-head" section, which carries the full account (patience and ceiling, 56 draws as 9/17/12/9/9, 61 fits, 5.1 GPU hours, every fold stopping exactly eight draws after its best, the three folds the published configuration won, the per-fold gains and the run-to-run noise that makes +0.0014 a bound rather than an effect). The open method-level arm is restated rather than closed: 56 draws is about a ninth of the 627-draw equivalent, and the retune on crisprHAL 2's own splits (`colab/crisprhal_retune_own_splits.py`) is still not run. No number moved: all of them are the ones `[D29]` already asserts. `results/crisprhal_matched_folds.csv` and the Doc are untouched.
 
 ## 57. Family letters, citations and the as-shipped comparison in the Doc (3 Dec; the user: "do all the citations", "make D1 and D2 into D and E", then "don't push everything down, just have supercoiling as K", "add Jinek and Fernandes, skip Ham and Basu", "we can just compare as shipped")
 
@@ -2292,3 +2292,930 @@ share of the aligned gain (the retention). The nearest-guide arms (`displacement
 **Citations (paper tab, APA author-year; the paper's References now hold Browne, Chen, Fernandes, Guo, Jinek, NCBI, Noshay, UCSC hg38 and Zarate).** Models: XGBoost (Chen & Guestrin, 2016), the iRF of Noshay et al. (2023), crisprHAL 2 (Browne et al., 2026), BoostMEC (Zarate et al., 2022). Data: the Noshay matrix, the Guo et al. (2018) screen, the Browne et al. curated, eSpCas9 and TevSpCas9 data, the NCBI genome record and the UCSC hg38 entry (both already in the Appendix list). The five `[]` placeholders became citations: Cas9 cleavage (Jinek et al., 2012, a new source, approved), activity varies by guide (Guo et al., 2018; Browne et al., 2026), prediction before testing (Noshay et al., 2023; Browne et al., 2026), and two that followed named authors. ALDEx2 cites Fernandes et al. (2014) (approved). Ham et al. (2023) and Basu et al. (2018) were proposed and declined. The Appendix's reference list gained Browne et al. (2026).
 
 **The comparison with crisprHAL 2 is as shipped.** The user first asked for all comparisons to use a further-tuned crisprHAL 2 and then withdrew it ("we can just compare as shipped": FACER as shipped, its settings tuned to a plateau by us, against crisprHAL 2 as shipped, tuned by its authors). The one sentence added for the further-tuned search was removed from the paper (it was on random-row folds, not Table 10's whole-gene folds). Table 10 still shows crisprHAL 2 retrained at its published configuration (0.693) on the whole-gene folds. Appendix D.2 said "Hyperparameters are tuned for these other runs as well", which was not true (the re-tune at each input width was never run, `colab/crisprhal_tune_by_width.py`); it now says crisprHAL 2 is used as shipped, that its authors tuned learning rate, batch size, epochs, input length and read-count cutoff by five-fold cross-validation (Browne et al., 2026), and that our nested search found 0.6985 against 0.6971 for the published configuration (section 56) and was not used further. The audit has no check for Doc text; the numbers are those of `[D29]`.
+
+## 58. The eSpCas9 retune in the report, where its leakage is, the 20-mer's own search, and a tidy-up (3 Dec; the user: "add the espcas9 retune to the report too. this tuning seems far above the field ceiling, is there any leakage? also, is there anymore tuning left for slicer? do them if there are. ... tidy up the repo, making sure all files have been merged and minimise duplication and bloat")
+
+**The retune is merged and audited.** The parallel session's nine finished files were added by name (`sgrna/tuning/tune_espcas9.py`, `sgrna/compare/gene_grouped3.py`, `colab/crisprhal_gene_grouped_3seeds.py`, `run_esp_tune.sh`, the four `results/tune_esp_*` files and `results/vs_crisprhal_espcas9_retuned.csv`) and written into Appendix B as its own subsection, with cross-references from claim 6 and from the "Matching: is the comparison fair?" paragraph. `paper_numbers_D.py` gained a 26-check `[D30]` block that recomputes every figure in it from the two CSVs, including the locus-grouped-against-random-row difference. Merging the two untracked modules also cleared the audit's one standing mismatch ("CODE_MAP.md: modules on disk that the map does not list = 2"): **3,670 checks, 0 mismatches**.
+
+**"Far above the field ceiling" is a comparison with the wrong ceiling.** The ~0.7 figure is Haeussler et al.'s eukaryotic *single-replicate* reliability, quoted in Finding 6 as a field-wide reliability note, not as this label's limit. This label's own ceiling is 0.942 to 0.946 (replicate agreement 0.8097, Spearman-Brown 0.8948), and crisprHAL 2's *published* eSpCas9 score is 0.782, itself above 0.7. The eSpCas9 split also carries 47,591 training rows against the WT split's 26,830 and scores higher for both models (0.78 against 0.70). So 0.8124 is not anomalous for this screen.
+
+**There is real leakage, and it is inherited, not introduced.** The tuning itself is clean: test protospacers are removed from the cohort with `np.setdiff1d`, DEV and CONFIRM are disjoint by 100-kb block with an assert, and the test file is read once at `--final`. The leakage is in **crisprHAL 2's own split**, which divides rows at random rather than by locus, and family A's +/-1,000 nt window exploits that far more than crisprHAL 2's 406 nt does. The same model reads **0.7923 on locus-disjoint blocks against 0.8124 on their test file**, so about 0.020 of the absolute figure is locus proximity - stated as indicative, since the two are different row sets of different size, not a paired decomposition. The inflation is asymmetric, so part of the +0.0303 margin is reach rather than tuning; two residuals no split removes are that 6,778 of their 11,898 test guides are curated WT cohort guides and that family A was designed on WT cutting data. Recorded readings: locus-clean **+0.0233** for what screen-specific tuning buys, as-shipped **+0.0286** for the product-level claim. Claim 6 is unchanged.
+
+**One tuning arm was genuinely missing: the baseline's own search.** `tune_ecoli.py` had no 20-mer-only cohort, and the report itself said no 20-mer-only search had been run, so every flank gain - the headline +0.161 included - had been read with both arms at settings chosen *with* family A present. That makes part of the gain potentially a tuning artefact rather than information. `--cohort base` was added (a `BASE_PLAN` on plan 1's genes, the 6,169 base columns alone, same stage-1/stage-2/confirm procedure and the same CONFIRM genes), with the flag named in the docstring as the static scan requires.
+
+**It ran, and the artefact is not there: the matched search widens the gain.** 40 draws plus the champion and depth-6 anchors, 21.5 minutes of stage 1, then stage 2 on the best three (3.3 min) and confirm on the same 1,204 sealed genes (8,943 guides, three seeds; 2.6 min) - 27 minutes in all, 21:03:04 to 21:30:27. The 20-mer's own winner **b024** (depth 8, lr 0.014, 2,000 trees, 1,200 selected columns) reaches **0.5669** against **0.5596** at the champion's settings: **+0.0073** [+0.0030, +0.0118]; the top-3 average 0.5700, +0.0105. The depth-6 anchor is *worse* than the champion on the base arm (0.5575, -0.0021). On the same genes the flank arm's own search is worth twice as much (0.7215 against 0.7073, +0.0143 [+0.0111, +0.0174]), so family A's increment **grows from +0.1477** (both arms at the champion's settings) **to +0.1547** (each at its own best), +0.1546 by the two searches' aggregates. The missing search was therefore worth about **+0.007 in the opposite direction** to the concern: the shared settings had been slightly *favourable* to the baseline, and the published gain is if anything understated. Two consequences in the report: the *Limits* paragraph of Part 4, which had said "a matched base-only search has not been run", now reports it; and the "+0.016 with family A against +0.003 without" asymmetry is about two to one with a matched search, not five to one. A second observation worth keeping: the baseline's own search asks for *more* capacity than the champion (depth 8 against 4, 2,000 trees against 400, 1,200 selected columns against 300; runner-up b006x takes 4,000 of the 6,169) and still finds only +0.007, which is the Part 4 argument in its own right - extra capacity is not what the base representation lacks. Audited as **`[D31]`** (19 checks, including the two cross-arm differences) with a reproduce case, `tune-confirm-base-cohort`.
+
+**Tidy-up.** All ten untracked files were resolved: nine merged, and `results/tune_esp.log` gitignored instead (`results/*.log`, with a note that no `.log` has ever been tracked there and that the searches rewrite them on resume). Two dangling paths were found and fixed: `docs/FINDINGS_LOG.md` and `docs/qna_archive.md` live in `/Users/runjia/Claude/Projects/RSI09/docs/`, which is not a git repository, so both resolved to nothing in the fork and in shared; the report now says they are kept outside this repository. The static scan is clean on all four checks (0 names bound nowhere, 0 calls that do not fit, 0 defined twice, 0 undocumented flags) across the 123 modules of 12 packages that `code_map` reports (the package root and its 11 subpackages; `import_check.json` counts 134 files, `__init__` modules and the top-level scripts included, and skips `interpret/hal_readout.py`, which needs the TensorFlow venv). No `reproduce.py` case was added: that convention covers *merges*, where a case checks the merged module against the file it replaced, and nothing was merged this round - two modules were added. **Nothing was deleted.** The six `crisprhal_wide_window_f*.csv` fragments looked like bloat and are not: `results/INDEX.md` records them as *receipts*, their columns differ (`r2` against `fit_minutes`/`note`), and INDEX is generated under the rule that no two files have identical bytes. `baseline_ecoli_sgRNA_model_swappable.py` was likewise left alone - CODE_MAP's kept-items table already records it as the provenance of `N_FEATURES = 300` and the champion settings, a deletion that was proposed and rejected once before (section 41).
+
+## 59. The crisprHAL 2 retune on its own splits: validated, costed and ready to run (3 Dec; the user: "run the crisprhal retune on their own splits and justify why", then "you can just write a script for this or edit and existing script to have this option. i can run it on colab later")
+
+**Why this arm is worth a Colab session.** It is the one open arm that can change what claim 6 *means*. Claim 6 is a product-level statement - FACER as shipped against crisprHAL 2 as released, on their own splits - and the report already bounds the architecture question from our side: three nested searches of crisprHAL 2's own on *our* folds lifted it by at most +0.0014 (the largest, 56 draws in 5.1 GPU-hours, reached 0.6985 against the published 0.6971, inside its own run-to-run noise of about 0.003). What those searches cannot settle is the same question on *their* splits, which is where the +0.0226 and +0.0286 are measured; a lead of 0.023 is small enough that an untried configuration of their architecture could plausibly absorb it, and until that is tested the honest wording stays "as shipped". The WT arm is the stronger test and the cheaper one, so it goes first: its lead is the smaller of the two (+0.0226 against +0.0286) and its split has 26,994 training rows against 47,591, a 378 nt input against 406 and 48 default epochs against 74. The script's reading rule was fixed in advance, before any of it ran: a gain of at most about 0.005 over the published ensemble means the lead stands and holds against their architecture tuned; a gain that lands between means the lead narrows by that amount and should be quoted that way; a gain that reaches FACER's 0.7193 means the lead was a tuning-effort artefact and the result on their splits is parity.
+
+**What was checked here, so that no GPU time is spent finding a bug.** The whole script was run locally in the TensorFlow environment (`.venv-crisprhal`, TF 2.19.1 / Keras 3.15.1) against the `external_data/crisprHAL` checkout, with `SMOKE=1`: all three stages completed - 3 draws, 6 stage-2 fits, 4 final fits, the summary JSON and the three prediction CSVs - so the search, the resume, the early-stopping callback, the batch-size fallback and the stage-3 bookkeeping all execute. Separately, **positive control 1 was run on the full test files and reproduces their published figures to four decimals: ρ 0.6945 on the 6,737 WT protospacers and 0.7821 on the 11,898 eSpCas9 ones** (`scratchpad` check, shipped `WT-SPCAS9.keras` and `ESPCAS9.keras`, the same dedupe-by-protospacer that `vs_crisprhal.py` uses). That is the control the script says must hold or the data handling is wrong, and it holds exactly.
+
+**The GPU assert was wrong, and now there is a CPU route.** The assert claimed their GRU is "many times slower on CPU". Measured: **18.4 s an epoch** on an Apple M5 (10 cores, CPU-only TF - no Metal in that venv), so a 48-epoch WT fit takes **14.7 minutes** against the 5.5 minutes the script records for a Colab T4: **2.7x**, not "many times". `ALLOW_CPU=1` now allows a CPU run and the header carries the measured rate, which makes a whole WT run about a day, unattended and resumable, against 2-3 supervised Colab sessions. The flag is an environment variable in a `colab/` script, not an argparse flag in `sgrna/`, so the static scan's flag rule does not reach it (`import_check` walks `sgrna/` only); it is documented in the header anyway.
+
+**Not run.** The user's instruction, after seeing the cost, was to leave the running to them ("i can run it on colab later"), so no search was launched. The report's two places that name the script now say "not run, but validated and ready", with the positive-control figures, rather than only "not run".
+
+## 60. 0.7215 as the headline, and the whole-gene head-to-head on all three seeds (3 Dec; the user: "use 0.7215 as the headline everywhere", and "the 3 seeds run is in, in the results folder. update all relevant numbers with that")
+
+**Why 0.7215 and not 0.7314.** The six FACER figures in circulation differ along four knobs - which screen, which guides, default against tuned, and where the model is scored - and only the last is about leakage. 0.7215 is the tuned model on the 1,204 CONFIRM genes: whole genes held out, and no search ever saw them, so it carries neither locus leakage nor selection leakage. 0.7314 is the same model scored on the gene-grouped folds its settings were chosen on; 0.7074 is the frozen champion under the one protocol, clean but untuned; 0.7172 and 0.8107 sit on crisprHAL 2's random-row splits. Switched in five places in `PROGRESS_REPORT.md` (claim 5, the Finding 6 ceiling paragraph, the ninth summary claim, the Part 5 comparison table row and the attainable-fraction consequence) and in the root `README.md`; the derived figures move with it - the gap to the ceiling is **0.2245** against 0.946 (0.2205 against 0.942) and the headline sits at **76.3% of attainable**, against 0.215 and 77.3% for the CV figure, all three now audited in `verify_numbers` block 19 from `tune_confirm.csv` rather than from a literal. Two audit labels that called 0.7314 "the headline rho" were reworded. **Not changed:** the protocol-matched comparisons (the human champion's 0.3377 against 0.7314 on the same fold scheme, the published-matrix contrast) - flipping one side of a matched pair would break the match - and `EXTENSION_LOG.md`, which is a record of what was done when. In the Doc the paper tab already headlined 0.7215 and the abstract quotes no absolute rho, so only the draft-material tab's "The best model reaches 0.7314 ... 77% of the ceiling" line needed flipping.
+
+**The three-seed head-to-head.** `colab/crisprhal_gene_grouped_3seeds.py` ran in Colab (15 fits, about 80 minutes); the user saved the output to the project-root `results/`, from where it was copied to `results/crisprhal_gene_grouped_3seeds.csv` and assembled with `compare/gene_grouped3.py --run assemble`. **Its positive control holds:** seed 41 comes back at 0.7081, 0.6733, 0.6904, 0.7001, 0.6935 against the stored one-seed run's 0.7080, 0.6715, 0.6893, 0.6997, 0.6954 - a mean difference of **0.0003** and a largest per-fold difference of **0.0019**, inside GPU non-determinism. On all 15 folds: crisprHAL 2 at its published settings **0.6933** +- 0.0114, FACER default **0.7074** +- 0.0088 (lead **+0.0140** +- 0.0078, ahead in **15 of 15**), FACER tuned **0.7236** +- 0.0079 (lead **+0.0303** +- 0.0074, 15 of 15). Every arm moved by at most 0.0006 from its one-seed value, so the one-seed figures were already right; what changes is that the last number in the head-to-head that was *not* on the project's standard protocol now is. Audited as **`[D32]`** (15 checks, the positive control included); `[D22]`'s one-seed figures stay, now as this run's control. Claim 6 of the report carries the three-seed figures, and paper figure 5b (`p_fig5_ceiling`) was regenerated with **all four arms on 15 folds** - crisprHAL 2, BoostMEC (which already had three seeds), FACER default and tuned - instead of seed 41 alone.
+
+**In the Doc.** Table 10's lead sentence had carried a **♄** because it said "five matched gene-grouped validation folds using the same seed", which was the one comparison off the standard protocol. That is what this run fixes, so the sentence now reads "15 matched gene-grouped validation folds (three seeds x five folds)" with the three means in the following sentence, and **the marker was removed** - the first ♄ retired rather than left for the team, because the thing it flagged was resolved rather than reworded. The paper tab is down to 11 markers.
+
+## 61. `WORKFLOW.md`: the method as one document, and the selector's model class (6 Dec; the user: "describe in a very detailed manner the workflow that was used to build FACER, in its tuned and published form", then "tell me abit more about the training process - how it was design to minimise leakage, and a chronological order of how the model is trained once", then "write WORKFLOW.md. also, did we ever vary the model for the selector?")
+
+**What was missing.** The four documents of this folder answer different questions - `PROGRESS_REPORT.md` what was found, `README.md` which command to run, `CODE_MAP.md` what each module is, this log how the work went - and none of them answers "how was the model built, and why is its evaluation arranged the way it is" in one place. A reader who wanted the method had to assemble it from the `tune_ecoli` docstring, the freeze section of Part 4, `grouped_folds`'s docstring and the `Run:` lines of five modules. `WORKFLOW.md` is that assembly: the three raw inputs, the twelve stages from reverse-engineering the published matrix to the shipped `.ubj` files, the eleven layers of the leakage design with the measurement that motivated each, what was held fixed and what was varied to check it, the order of operations inside one fit at three scales (one scored fold, the confirm fit, the shipped fit), and what the workflow refused to do.
+
+**It quotes no number of its own,** which is the point of writing it this way. Two checks in `verify_numbers.py` enforce that: the cross-document rule that already governed `CODE_MAP.md`'s hand-written tour now covers `WORKFLOW.md` too (every decimal of two or more places and every comma-grouped integer must appear in `PROGRESS_REPORT.md`, `results/RESULTS.md`, `EXTENSION_LOG.md` or `README.md`; 70 tokens, all resolving), and the two configuration tables, which are the one thing in the document that no other document states in full, are parsed and compared setting by setting with `models/facer_tuned.json` and `models/facer_default.json` - the shipped artefacts' own metadata, to four decimal places. A table block marked `audited:config` is exempt from the first rule because the second is stronger. Audit **3,710 checks, 0 mismatches** (3,707 before: the token rule became two checks, one per document, and the two configuration checks are new).
+
+**Did we ever vary the model for the selector?** Yes, along six axes, and the budget it feeds along two more; all of it is already stored, so nothing new was run. The library (LightGBM gain 0.7033 against XGBoost gain 0.7025, a tie at three times the speed), a model at all (an absolute-correlation filter -0.0274, a label-free variance filter -0.0057), the selector's size (100 trees against 300, -0.0018), the attribution (TreeSHAP 0.7103 against gain 0.7096, a tie, though the two selections share only 239 of 300 columns), the selection rule (a redundancy penalty 0.7068 against plain top-k 0.7083, that is the penalty costs accuracy), depth and trees (36 cells; best +0.0021 on its own seed, -0.0002 on 15 fresh folds, against a selector-seed noise floor of 0.0015), whether to select at all (0.5443 against 0.5439 on the base) and how many to keep (150 to 900 searched, 450 to 2,500 in the budget check). The outcome worth naming is the variation that *was* an improvement and was declined: LightGBM ranks as well three times faster, and `config.SELECTOR` stays `"xgboost"` because switching moves the frozen baseline anchor from R2 0.2937 / rho 0.5278 to 0.2897 / 0.5251, and that anchor is the harness check. The trade is written at the constant itself.
+
+**One gap found while writing the leakage part.** The `confirm` ensemble arm averages its members after a z-score whose mean and standard deviation are computed on the CONFIRM predictions themselves, so that arm's standardisation uses the test set's own scale. It cannot touch the headline, which is a single model, and the effect is small, but the report describes the arm only as "the average of the five best configurations". `WORKFLOW.md` lists it as the fourth named exception; the report has not been changed.
+
+## 62. The selector's learning rate, row subsample and model class, measured through the shipped model (6 Dec; the user: "vary the selector's learning rate and subsample too. also, try other model other than lightgbm. with the current tuned facer model, would switching the column selector to lightgbm/an even lighter model have significant effects on its accuracy? if not, any speed optimisation is worth trying as well.")
+
+**Why the question is not already answered.** The selector audit of `controls/selector_audit.py` and `results/selector_comparison.csv` had varied the library, the attribution, the selection rule and the tree count -- but all of it with the **champion** on random-row folds, where ranking is nine tenths of the cost of a fold and the model takes the top 300 columns. The model that is shipped takes 450 columns and 4,000 trees, and through it ranking is 6.8 s of a fold's 16.9 s. Whether a cheaper selector is free is therefore a different measurement, and so is whether the learning rate and row subsample -- the two settings `selector_grid` had never touched -- matter.
+
+**The module.** `tuning/selector_grid.py` gained a second grid, `--grid model`, sharing the three-stage design, the fold seeds and the pre-registered rule of the depth grid: 16 cells of learning rate (0.02 to 0.2) by row subsample (0.3 to 1.0), then nine other ways to rank a column -- LightGBM at 300 and 100 trees, extremely randomised trees, a single decision tree, the absolute Spearman of each column with the label, the column variance (label-free), a **random** ranking, and two hybrids that keep the 2,000 columns of largest variance and rank those with XGBoost or LightGBM. Results in `results/selector_model.csv` and `results/selector_model_confirm.csv`. A **second rule, fixed before the run**, judges speed rather than accuracy: a cell is a speed candidate if ranking with it costs at most half the baseline's seconds, its 15-fold mean difference is at least -0.001, and the lower end of that difference's interval is above -0.003 (twice the selector's own seed noise, a quarter of the whole tuning gain). Two new flags, `--grid` and `--fast` (how many of the cheapest stage-1 cells inside the band to re-score, which the accuracy ranking would never reach). The generalisation is byte-safe: re-scoring two depth-grid cells into a scratch `results/` reproduced the stored rows with a largest difference of 0.0 in rho and no change in `n_nonzero`.
+
+**The settings are a plateau, as depth and trees were.** The 16 cells span 0.0028 on seed 41, from +0.0011 (lr 0.05, no row subsampling, ahead in 5 of 5 folds) to -0.0017 (lr 0.02, no subsampling). Stage 2 then took the stage-1 leader from +0.0011 to **-0.0007** [-0.0015, +0.0000], ahead in 4 of 15 -- the winner's curse the two-stage design exists to catch, and the reason the +0.0011 was not reported as a finding. lr 0.02 is simply too slow for a 300-tree selector: it concentrates gain onto 626 columns when 450 are wanted.
+
+**Ranking is worth 0.092; the choice of ranker is worth 0.002.** A random 450 of the 6,517 columns costs **-0.0917** (0 of 5 folds). Against that, the whole spread of every sensible ranker is a thirteenth: variance alone -0.0049, a single tree -0.0078, absolute Spearman -0.0229 (four times worse than variance, because the most individually correlated columns are the most redundant -- the mRMR result in reverse), extremely randomised trees -0.0015 and slower. The representation is extremely redundant: LightGBM at 100 trees gives any gain to only **311** columns, so 139 of the 450 handed to the model are columns it scored at exactly zero, and it still finishes within 0.0040.
+
+**The library swap is not free for the shipped model.** LightGBM at 300 trees, a tie for the champion (+0.0008), costs the tuned model **-0.0023** [-0.0032, -0.0014], ahead in 2 of 15 folds; at 100 trees -0.0040 [-0.0049, -0.0030], 0 of 15. The report's two summary cells and `WORKFLOW.md` Part 4 now carry both measurements with the setting that distinguishes them, because the earlier figure alone reads as an invitation to switch.
+
+**The speed is available without changing the library.** The one cell to pass either rule passes the speed one: keep the **2,000 columns of largest variance** (training rows only, no label) and rank those with the same XGBoost -- **+0.0003** [-0.0006, +0.0013] over 15 folds, ahead in 9 of 15, and **-0.0001** [-0.0019, +0.0018] on the 1,204 sealed genes, at **2.8x** the ranking speed. That is the same ranker, not shown the 4,517 columns that were never going to earn gain, since only 887 of 6,517 receive any. Because a candidate passed, `--confirm` ran, as the design says it must.
+
+**Positive controls.** The model grid's baseline cell reproduces the depth grid's stored `d4t300` at seed 41 exactly (rho 0.7233), and its CONFIRM arm reproduces the stored headline through a different code path to all fifteen digits (0.721523346273116 against `tune_confirm.csv`'s d099x).
+
+**What was not changed, and why.** `config.SELECTOR` stays `"xgboost"`: the pre-filter is a procedure rather than a library, and switching the default would move every stored number. The shipped models keep the baseline ranking, whose cost is a one-off few seconds and whose columns are part of the released artefact. The saving is for the sweeps that re-rank columns inside every fold; adopting it there is the user's call. Audited as **`[D33]`** (36 checks, including both positive controls and the share of a champion fold spent ranking).
+
+## 63. The featuriser builds only the columns the model kept: the design path 2 to 7 times faster, bit for bit identical (6 Dec; the user: "wait, test some blends for accuracy ... as for cost, since that is the biggest improvement from crisprhal2 to facer, it's worth optimising for as well. is there anything we can do to the default, untuned facer to make it faster?", then "implement the restricted featuriser for family A too")
+
+**Where the design path's time actually went.** Profiled at 100 kb (11,671 NGG sites, one thread) for `facer_default`: the base featuriser **about two thirds**, family A a fifth, the column subset and imputation a twentieth, and **the model's own prediction under a tenth** (`e2e_facer_design_parts.csv`; 0.6490 / 0.1983 / 0.0571 / 0.0658 in the stored run, but these shares move two to three points between runs, so the documents state bands and `[D20]` audits both). The default model builds **6,517 columns to use 300** — 222 base and 78 family A — so almost all of its cost was work thrown away. Two dead ends were measured and closed first: `booster.inplace_predict` is 1.01x, and the champion is already at its tree knee (400 trees 0.7121, 300 0.7061, 200 0.6934 on the 15 whole-gene folds), so neither the predictor nor the tree count was the lever.
+
+**Both featurisers already carried the map that makes a subset cheap.** `base_fast._plan` groups every column by the (unit, position) k-mer it reads, and each group entry carries its own output index, so dropping the entries whose index is not wanted leaves a plan that writes only the rest from the same `_window_index` passes (`column_plan`, `fill_columns`): 229.8 ms to **8.5 ms** for the default's 222 columns, 20.4x for the tuned model's 340 (a scratch profile at 11,671 guides; no stored file). `Locus.matrix` has no such table, but its three loops are regular, so the column index is a closed form of the loop indices — 104 one-hot columns at `4*label + base`, 156 per-position tensors at `104 + 26*series + label`, 88 window summaries at `260 + 44*side + 11*window + item`. `_layout` inverts it and `Locus.subset` runs the same loops over only the needed labels, series and windows. Family A pays twice over: a skipped series never builds its cumulative tracks, which is why only **2.3 ms of about 52 ms** is `Locus.__init__` and 96% of the cost was reachable.
+
+**The design path, both restrictions, shipped models, scores identical at every width** (`e2e_facer_design.csv`, `cost.latency --parts design`):
+
+| model | 1 kb (123 sites) | 100 kb (11,671) | 1 Mb (113,201) |
+|---|---|---|---|
+| `facer_default`, full 6,517 | 0.0253 ms/guide | 0.0235 | 0.0493 |
+| `facer_default`, its own 280 live of 300 | **0.0125** (2.02x) | **0.0048** (4.88x) | **0.0059** (8.39x) |
+| `facer_tuned`, full 6,517 | 0.0448 | 0.0408 | 0.0674 |
+| `facer_tuned`, its own 450 (340 base, 110 family A) | 0.0336 (1.33x) | 0.0222 (1.84x) | 0.0244 (2.76x) |
+
+The default gains more because its prediction was under a tenth of its cost where the tuned model's 4,000 trees are over two fifths, which no featuriser change touches. Against crisprHAL 2's 1.214 ms per guide at a batch of 10,000 (`e2e_crisprhal.csv`), the tuned model is 13.0x cheaper on the per-guide path (`e2e_facer.csv`), the frozen model 54.4x on the locus path (`e2e_facer_locus.csv`), and **about 250x** on the locus path with its own columns only (252.7 in the stored run). The tuned model's own columns give **55x**, which is the figure to compare on equal terms: the 250x is a claim about featurisation, not about the ensemble. The documents round it to two significant figures because the restricted cost moves a percent or two between runs.
+
+**Why the ratio is audited as a floor and not a value.** The restricted cost is stable across runs; the full path's 1 Mb cost is not, because it allocates a 2.8 GB intermediate against the restricted path's 0.14 GB -- the default model's 1 Mb speed-up came out 6.67x, 8.07x and 8.97x in three runs, on a restricted cost that moved only in the fourth decimal. `[D20]` therefore pins the restricted ms per guide and asserts the speed-up exceeds a stated floor.
+
+**Correctness, four layers.** `base_fast.check_columns` and `flank_locus.check_columns` compare the restricted build with the full one on real guides; asking the family-A builder for all 348 columns reproduces `build_matrix` exactly, which also certifies the derived layout against the released column names. `check_design` now runs both shipped models over the same 600 curated guides (294 on the minus strand) and reports **0.0** for the restricted build from a context table, **0.0** from genome coordinates, and **0.0** between all three routes to a score. `cost.latency --parts design` asserts the two routes agree before timing either. Audited as **`[D20]`** (20 new checks).
+
+**A false positive fixed in the code map.** `code_map._results` walks the AST for string literals that name a result file, and `ast.walk` descends into an f-string's own pieces: `f"facer_{which}: columns kept"` presents the bare constant `'facer_'`, which ends in an underscore and prefix-matched every result file whose name begins `facer_`, so three `interp_hal_cache/facer_*.csv` files were credited to `latency`, `check_design` and `paper_numbers_D`. The JoinedStr branch already reads the whole template, so its pieces are now skipped. `design_guide.model_path` builds its name as `"facer" + "_" + which + ext` to dodge the same heuristic, which is how the fragility was already known.
+
+**What was left alone.** `design()` still scores a single cut site through the per-guide flank builder: it handles linear sequences, and at about a dozen candidates the call is dominated by loading the model, so routing it through the locus path would add the circular-and-linear edge handling of `family_a_table.flank_matrix` for no gain a user could see. `features()` still returns all 6,517 columns, so the comparison against the stored matrices is unchanged. `locus_side` keeps measuring what it measured (models fitted on random data with a random column set, full block); the new `design` part measures the shipped models and their real column sets, because a random 300 of 6,517 touches nearly every unit and series and so understates the restriction.
+
+**Blends, for the record and not for the repository.** The same session asked how much more accuracy a blend could buy. Eight combination rules over the twelve stored finalists -- equal weight, family NNLS, member NNLS, NNLS on ranks, a ridge-regularised non-negative stack, the best equal-weight subset, greedy forward selection and rank-averaging, all with weights taken from DEV out-of-fold predictions only -- span **0.00028** rho (0.72626 to 0.72654): the weighting rule is exhausted. The pool is the constraint, since xgb, lgb and cat residuals correlate 0.96-0.97. crisprHAL 2 trained on DEV genes only is 0.033 rho *worse* alone (0.6885 as the average of three seeds, 0.6783 single) yet correlates 0.798 with xgb and takes the largest weight of any of thirteen members when greedy selection picks weights on DEV (15 of 60 slots), for **+0.0067** [+0.0041, +0.0092] over the shipped model and **+0.0019** [-0.0000, +0.0038] over the best FACER-only blend. None of it reaches the top end: gene bootstrap, 1,000 resamples, paired against the shipped model gives top-5% precision **-0.0045** [-0.0200, +0.0087], top-10% **+0.0060** [-0.0043, +0.0168] and the per-gene pick percentile **-0.0062** [-0.0105, +0.0003] -- the shipped single model has the best top-5% precision and the best pick percentile of every arm tried. The user's call: "drop the blends altogether--knowing that they don't add much is enough." No module, result file or report section was added for them. One by-product is worth keeping: the `confirm` ensemble arm's z-scoring on test-set statistics, a disclosed exception, costs **0.00004** (0.72632 against 0.72636 when each member is scaled by its DEV statistics instead).
+
+## 64. The columns no tree splits on are not built either: provably free, and worth 1% (6 Dec; the user: "drop the 20 columns that are never split on, as they are entirely redundant")
+
+**The set, and what it costs to skip.** `Facer` now derives the live columns from the booster itself (`get_score(importance_type="weight")`) and restricts both plans to them, so a column the fit kept but no tree reads is never computed. `facer_default` has **20 dead of 300** -- 16 base (all `V*sgRNA.raw` single-position lookups) and 4 family A (one-hot at labelled positions 11, 12, 13 and one `monomer/HLgap.eVraw` per-position tensor) -- and `facer_tuned` **none of 450**. The measured gain for the default model is **1.011x at 100 kb and 1.024x at 1 Mb** (in-process A/B, best of three, same process and same sites; no stored file, because the effect is at or below the stored benchmark's own run-to-run spread). It is small for a structural reason worth recording: dropping the 20 removes no shared work at all. The base plan keeps all four `v` groups, all 13 `q` groups and all four window spans; the family-A plan keeps all three one-hot groups, all five `pp` groups and all eight window-summary groups. The dead columns are scattered across groups that stay, so the only saving is their own 20 stores out of 300.
+
+**Why it is safe, as a positive control rather than an argument.** A column no tree splits on cannot reach a prediction whatever its value, so the check is to put a value there and look: random normals with sd 1,000 in the 20 dead slots leave **every** score exactly where it was -- max |d| 0.0 on `check_design`'s 600 curated guides and on 113,201 sites of a 1 Mb stretch. `design_check.csv` carries that control and the dead count per model, and `[D20]` audits both (9 new checks; the audit is 3,785 checks, 0 mismatches).
+
+**One thing it changes for a caller.** `features_used` and `features_at_sites` now return zeros in the dead slots, so they are matrices to score with that model, not feature matrices. `features()` still builds all 6,517 columns with their real values and is the route for anything else; both docstrings say so.
+
+**A small finding, from the two models disagreeing.** The dead set is a property of capacity, not of the column pre-filter: at 400 trees and depth 4 the frozen model leaves 20 of its 300 columns unused, while 4,000 trees at depth 5 split on all 450. So the selector's 450 is not oversized for the tuned model -- the shipped configuration uses every column it asked for -- which is the same picture as the selector plateau in sections 52 and 62, seen from the model's side.
+
+**What the re-run forced.** Re-running `cost.latency --parts design` moved the component shares two to three points (the default model's prediction share 0.0614 then 0.0658, the base featuriser 0.6741 then 0.6490) and the crisprHAL ratio from 255x to 252.7x. Numbers that move that much do not belong in a document to three significant figures, so the shares are now stated as bands ("under a tenth", "about two thirds", "over two fifths") and the ratio to two significant figures ("about 250x"), with `[D20]` pinning the stored values *and* asserting the bands the prose actually claims.
+
+## 65. With the features published, the model is the only cost left: a compiled backend is a null and the tree count is the one lever (6 Dec; the user: "we will end up publishing our entire feature set. anyone seeking to make their own model will use that, which is pre-computed for them. so speeding up featurisation seems to not be of much value. is it possible to optimise the speed of the model, then?")
+
+**The reframing is right and it changes which row of the cost table matters.** Sections 63 and 64 cut the design path's featurisation, but a user of the released feature matrix never runs a featuriser: their cost is the forward pass alone, which the cost table already reports as 0.002 ms per guide frozen and 0.018 ms tuned against crisprHAL 2's 1.32 ms. That row is now labelled as the published-matrix case.
+
+**A compiled tree backend is a null for throughput.** ONNX Runtime 1.32 (via `onnxmltools`, both shipped models converted, one thread, in a throwaway virtual environment -- nothing added to the project) against XGBoost's own `predict`:
+
+| batch | `facer_default` (400 trees) | `facer_tuned` (4,000 trees) |
+|---|---|---|
+| 1 | **9.9x** faster | **3.5x** faster |
+| 100 | 1.11x | 1.01x |
+| 10,000 | **0.69x** (slower) | **0.75x** (slower) |
+
+Agreement is 1e-6 to 3e-5, so it is the same model. The win is single-guide latency, where XGBoost's per-call overhead dominates (0.042 ms for one guide against 0.0014 ms per guide at a batch of 10,000); for any batch it is a loss. Scoring a published feature matrix is a batch job, so this avenue is closed. `booster.inplace_predict` was already measured at 1.01x (section 63).
+
+**The one real lever is the tree count, and it is linear.** The shipped tuned model's predict cost at a batch of 10,000, one thread: 4,000 trees 0.01875 ms per guide, 3,500 0.01643, 3,000 0.01410, 2,400 0.01129, 2,000 0.00938, 1,600 0.00754 -- exactly proportional (and 0.01875 reproduces `cost_facer.csv`'s 0.018). Against that, the shipped configuration's own truncation curve on the stage-2 whole-gene folds (`tune_stage2.csv`, draw `d099x`, the only draws evaluated at every tree count):
+
+| trees | rho | vs 4,000 | predict cost |
+|---|---|---|---|
+| 4,000 (shipped) | 0.7248 | — | 1.00 |
+| 3,000 | 0.7247 | **-0.0001** | **0.75** |
+| 2,400 | 0.7241 | -0.0007 | 0.60 |
+| 2,000 | 0.7229 | -0.0019 | 0.50 |
+| 1,600 | 0.7207 | -0.0041 | 0.40 |
+
+So a quarter of the tuned model's scoring cost is available for 0.0001 of rho, and 40% for 0.0007. Two caveats before anyone acts on it: these are the stage-2 tuning folds, not the 1,204 sealed genes, so the levels are selection-influenced even though the differences within one curve are not; and truncation is not retraining -- the same curve at 400 trees reads 0.6798 against 0.7121 for a model actually tuned for 400 trees, a gap of 0.032. Whether to re-release the tuned model with 3,000 trees is the user's call; nothing was changed.
+
+**A trap worth recording: the shipped models cannot be used for any held-out claim.** Scoring the 1,204 CONFIRM genes with `models/facer_tuned.ubj` gives rho **0.8856**, not the headline 0.7215, because the released artefact is trained on the whole cohort -- `check_design` already says as much for its own 0.8920. The truncation curve was first attempted that way and the result discarded. Any truncation number on sealed genes needs a refit on DEV only.
+
+**What is already available, and is the real speed axis.** `facer_default` is the same architecture at 400 trees and depth 4: 0.0014 ms per guide against 0.0188 at a batch of 10,000, **13x** cheaper, for -0.0127 rho on the sealed genes. That is the accuracy-for-speed trade the two shipped configurations already expose, and with featurisation off the critical path it is a bigger ratio than anything the featuriser work bought.
+
+**Conclusion.** For batch scoring of published features the model's cost is within a factor of about 1.3 of its floor (ONNX is slower, `inplace_predict` is a wash, threading and batching are already documented and are the user's to choose). The only remaining lever is capacity, and it is already a shipped choice rather than an optimisation.
+
+**The report, same session** (the user: "add the memory use statistic to the part of the progress report which compares us against crisprhal2", then "reduce excessive prose and delete numbers that aren't on the standard protocol"). Peak RAM to fit is now a row of the cost table: **3.76 GB frozen against 4.55 GB** (`cost_panel.csv`), a ratio of **1.2x**. Memory is the one axis where FACER is at parity, so the lead sentence no longer says "cheaper on every axis measured on a CPU" without qualification. Trimmed: the three readings of the cost table from 572 words to 265, the search-effort paragraph of Part 5 from 459 to 202, and six incidental or superseded figures deleted (an older fit's 6,348 leaf values; the Colab vCPU's 175x-344x; a second Colab session's unstored 0.6989; the withdrawn 150x CPU-seconds estimate, restated in three places; a superseded random-80% level of 0.712; and two alternative-harness flank gains that Appendix B3 already tabulates). The forward-pass row now also carries the tuned model's own ratio, **73x**, since that is the figure a user of the published matrix gets for the accurate model. Twelve checks were added to `report_checks_R6` for the new numbers (the three peak-RAM figures and their ratio, the 0.65 GB reduced-storage peak, the four quiet-session fit times and their ratio, and the two forward-pass ratios), because none of them was audited when written.
+
+**Two errors of mine, both caught by the audit or by re-reading the file.** The fit-time row was first rewritten from `cost_panel.csv` (13.8 s against 1,266 s, a ratio of 91.7x) while the lead quotes 81x, which comes from the quiet-session `cost_repeats_fit.csv` (12.8 s against 1,037 s); the row now cites that file. And the frozen model's forward-pass ratio at a batch of 100 was written as 660x, derived from the rounded 1.32 and 0.002 ms in the row itself; the stored files give 1.3213 and 0.0020881, so it is **633x**. The new check failed on the first run and is the reason the number is right.
+
+## 66. The cost frontier of `facer_default`: a free 1.5x, 2.9x if accuracy is spent down to crisprHAL 2, and a cap near 7x (6 Dec; the user: "try to tune `facer_default` with the goal of lowering cost, and the restriction of not falling below crisprhal2 in accuracy")
+
+**The restriction is the interesting part: the champion's lead over crisprHAL 2 is +0.01405 rho, and that lead is headroom that can be spent on cost.** `sgrna/tuning/tune_cheap.py` does it in four steps, and the folds the answer is judged on are never searched. Step 0 measures what a guide costs. Step 1 runs a 480-configuration grid over trees, depth, learning rate and column count on gene-grouped folds of the DEV genes alone, keeping a configuration if its DEV rho is at least the champion's DEV rho less 0.01405 -- the champion's own measured lead, which is how a floor reaches a fold set crisprHAL 2 was never run on -- then re-scores the frontier on seeds 41, 42 and 43. Step 2 scores the survivors on the 15 standard whole-gene folds, paired per fold against the stored crisprHAL 2 scores, and step 2b on the 1,204 CONFIRM genes no grid ever saw, paired against the champion scored by the same code on the same columns. Step 3 times the finalists.
+
+**Step 0 found that my first cost axis was wrong, which changed the answer.** The comparison count `n_estimators x max_depth` is the obvious measure -- a boosted ensemble walks root to leaf once per tree -- and it overstates what a smaller model saves. Timing a (trees, depth) grid at a batch of 10,000 on one thread and fitting it (`tune_cheap_costpoints.csv`, `tune_cheap_costmodel.csv`):
+
+```
+ms per guide = 205e-6 + 0.710e-6 x trees + 0.646e-6 x trees x depth      max error 4.5% of the mean
+ms per guide = 0.98e-6 x comparisons                                     max error 23.5%
+```
+
+Two things follow. A tree's own fixed cost is about **1.1 extra levels**, so neither trees nor depth is free -- an intermediate two-term fit with no intercept said depth was nearly free, and that reading was an artefact of the missing term. And the 205e-6 ms a guide costs whatever the model is -- the batch, the column reads, the call -- is **14% of the champion's 0.00144 ms per guide**, so no choice of model size beats about **7x** at this batch. Re-ranking the grid by fitted ms instead of comparisons moved the frontier from 7 points to 14 and surfaced strictly better trades, for instance 200 trees at depth 3 at 2.27x against 300 at depth 2 at 1.90x for the same DEV rho.
+
+**The frontier.** Measured ms per guide (batch 10,000, one thread), sealed CONFIRM rho with the gene-bootstrap paired difference against the champion, and the paired verdict against crisprHAL 2 on the standard protocol (`tune_cheap_cost.csv`, `tune_cheap_sealed.csv`, `tune_cheap_confirm.csv`):
+
+| trees / depth / lr / columns | ms per guide | faster | leaves | sealed rho | vs the champion | vs crisprHAL 2 |
+|---|---|---|---|---:|---|---|
+| 100 / 4 / 0.2 / 300 | 0.00049 | **2.90x** | 1,585 | 0.6947 | -0.0125 [-0.0147, -0.0102] | +0.0053 [+0.0010, +0.0096] ahead 12/15 |
+| 200 / 2 / 0.3 / 300 | 0.00056 | 2.56x | 800 | 0.6961 | -0.0112 [-0.0145, -0.0079] | +0.0034 [-0.0016, +0.0084] **fails** |
+| 100 / 5 / 0.12 / 300 | 0.00056 | 2.56x | 3,126 | 0.6960 | -0.0112 [-0.0133, -0.0090] | +0.0034 [-0.0010, +0.0078] **fails** |
+| 150 / 3 / 0.2 / 300 | 0.00056 | 2.55x | 1,199 | 0.6999 | -0.0074 [-0.0095, -0.0052] | +0.0078 [+0.0035, +0.0120] ahead 13/15 |
+| 200 / 3 / 0.2 / 200 | 0.00063 | 2.27x | 1,596 | 0.7003 | -0.0070 [-0.0096, -0.0045] | +0.0093 [+0.0045, +0.0141] ahead 13/15 |
+| 150 / 4 / 0.12 / 300 | 0.00065 | 2.23x | 2,379 | 0.6992 | -0.0080 [-0.0098, -0.0062] | +0.0069 [+0.0029, +0.0109] ahead 12/15 |
+| 300 / 2 / 0.3 / 300 | 0.00076 | 1.90x | 1,200 | 0.7022 | -0.0051 [-0.0083, -0.0016] | +0.0101 [+0.0057, +0.0146] ahead 14/15 |
+| 200 / 4 / 0.12 / 300 | 0.00080 | 1.79x | 3,169 | 0.7047 | -0.0026 [-0.0042, -0.0008] | +0.0124 [+0.0085, +0.0163] ahead 15/15 |
+| **300 / 3 / 0.12 / 300** | **0.00095** | **1.51x** | 2,395 | **0.7062** | **-0.0010 [-0.0029, +0.0010]** | **+0.0140 [+0.0097, +0.0184] ahead 15/15** |
+| 200 / 5 / 0.08 / 300 | 0.00096 | 1.51x | 6,176 | 0.7045 | -0.0027 [-0.0045, -0.0011] | +0.0125 [+0.0079, +0.0171] ahead 14/15 |
+| 300 / 4 / 0.08 / 300 | 0.00112 | 1.28x | 4,754 | 0.7072 | -0.0001 [-0.0015, +0.0014] | +0.0160 [+0.0118, +0.0201] ahead 15/15 |
+| 400 / 4 / 0.08 / 300 | 0.00144 | 1.00x | 6,331 | 0.7107 | **+0.0035 [+0.0018, +0.0052]** | +0.0201 [+0.0159, +0.0242] ahead 15/15 |
+| the champion, 400 / 4 / 0.05 / 300 | 0.00144 | 1.00x | 6,349 | 0.7073 | — | +0.0140 ahead 15/15 |
+
+**Three answers, and they are different questions.** (1) **A free 1.51x.** 300 trees at depth 3 with lr 0.12 is indistinguishable from the champion on the sealed genes (-0.0010 [-0.0029, +0.0010]), reads 0.707367 against the champion's 0.707398 on the standard protocol -- a difference of 0.00003 -- and keeps the full lead over crisprHAL 2, +0.0140 against +0.01405, ahead in 15 of 15 folds. (2) **2.90x is the limit of the restriction as asked**, with 100 trees at depth 4 and lr 0.2: it still leads crisprHAL 2 by +0.0053 [+0.0010, +0.0096] but gives up -0.0125 rho against the champion, so it is a trade and not a saving. 150 trees at depth 3 is the better buy at nearly the same price, 2.55x for -0.0074 and a lead of +0.0078. Below that the restriction bites: two configurations at 2.56x fail, their lower bounds crossing zero. (3) **Accuracy, not cost, is what the champion leaves on the table at its own price:** 400 trees at depth 4 with lr 0.08 instead of 0.05 is +0.0035 [+0.0018, +0.0052] better on genes no search saw, for 0.00144 ms per guide against 0.00144.
+
+**What the method caught, and what it still cannot.** The cheapest configuration to clear the floor on seed 41 (150 trees at depth 2, +0.0004 over it) fell below on three seeds, which is why the frontier is re-scored before anything is confirmed. Step 2's *levels* carry selection -- a DEV gene sits in the held-out part of one of the five standard folds, so part of a standard-protocol score is a score on genes the choice had seen -- which is why step 2b exists and why the champion is re-scored there rather than quoted from file. Two limits remain. Ordering inside about 0.003 rho is noise: 200 trees at depth 5 costs the same 1.51x as the free configuration and reads 0.0017 lower on the sealed genes, so the DEV frontier does not transfer point for point. And the +0.0035 at equal cost was the best of 480 on DEV before CONFIRM scored it; CONFIRM is an unbiased estimate for that configuration but not for the act of choosing it, so a winner's-curse correction would shrink it. Nothing was shipped in this session and no model file changed: whether to release 300/3/0.12, or to re-cut the champion's learning rate, was left to the user. Section 67 ships 300/3/0.12.
+
+## 67. `facer_light` replaces `facer_default` as the shipped cheap model (6 Dec; the user: "ship 300/3/0.12 as a second configuration, replacing facer_default. call it facer_light or something")
+
+**What ships.** `models/facer_light.{ubj,json}`, fitted on all 33,567 curated guides at 300 trees, depth 3, learning rate 0.12 over 300 columns, seed 41 -- the configuration section 66 found to be 1.51x cheaper than the default-settings model with a sealed-gene difference of -0.0010 [-0.0029, +0.0010], an interval that contains zero. `models/facer_default.{ubj,json}` is deleted. The two shipped models are now `facer_tuned` and `facer_light`.
+
+**Its provenance is read from the search, not retyped.** `train_model.settings("light")` takes the three cost-bearing settings from the row the search chose in `tune_cheap_sealed.csv` and every other setting from the default-settings entry of `tune_configs.json`, so the shipped file cannot drift from the search that justified it; `report_checks_R6` checks all four against that row and the remainder against that entry, and checks that the replaced files are gone. The fit is **byte for byte reproducible** -- two runs of `train_model --model light` give identical sha256 for both files -- which is the claim `README.md` already makes for the shipped models.
+
+**Only the trees changed.** The selector, its seed and the cohort are the same, so the 300 columns `facer_light` keeps and the 300 medians it stores are **identical** to the ones `facer_default` kept: the only difference in the artefact is 300 trees of depth 3 in place of 400 of depth 4, which is 352 KB of trees against 683 KB. That makes the substitution a change of capacity alone, with no change to the representation a user is scored on.
+
+**The design path got cheaper as well as the model.** A shallower ensemble splits on fewer of its own columns, so the restricted featuriser has less to build: **37 of the 300 columns no tree splits on, against 20 before** (29 base, 8 family A). `check_design` re-ran clean on both shipped models -- every protospacer, PAM and flank equal to the index, maximum absolute difference 0.0 in a column, in a prediction and between the three routes to a score, and the positive control holds, random normals with sd 1,000 in the 37 dead slots leaving every one of the 600 scores exactly where it was. Re-timed (`e2e_facer_design.csv`, `e2e_facer_design_parts.csv`):
+
+| at 100 kb, own columns only | `facer_default` before | `facer_light` now |
+|---|---|---|
+| ms per guide | 0.0048 | **0.0043** |
+| the full 6,517-column block | 0.0235 | 0.0225 |
+| speed-up from restricting | 4.9x | **5.2x** |
+| against crisprHAL 2's 1.214 ms | 253x | **283x** |
+| the model's own share of the path | 6.6% | **4.4%** |
+
+**What was not changed, and why.** The `champion` configuration is still the frozen model every number in the report is measured on, so `facer_default` stays the name of the *default-settings configuration* in the result tables (`transfer_vs_crisprhal_nuclease.csv`) -- it just is not a file any more. Renaming the label would have invalidated audited numbers across the report for no gain in accuracy, and the label reads correctly as "FACER at default settings". **Two corrections from section 68**, which did the rename: `design_benchmark.csv` was named here as carrying the `facer_default` label and does not -- its arm is `default` -- and renaming turned out to invalidate nothing, because both published tables were regenerated by their own modules with every digit unchanged. The second decision section 66 left open, re-cutting the champion's learning rate from 0.05 to 0.08 for a free +0.0035, was not taken: it is a change to the frozen model the whole report rests on, not to a deployment artefact, and nobody asked for it.
+
+**Audit.** `paper_numbers_D` [D20] was re-pinned to the light model at every width (the tuned model's own design-path timings moved 2-3% on the same re-run, which is why those pins moved too), seven checks were added to `report_checks_R6` for the shipped settings and the deletion, and `verify_numbers` now reads `models/facer_light.json` for the `WORKFLOW.md` configuration table. The audit is 3,847 checks, 0 mismatches.
+
+## 68. The baseline gets a name of its own, and the deployed tuned model gets a learning rate chosen for speed (6 Dec; the user: "do the rename properly. i guess it's still worth recording what the frozen baseline is, but for deployment specifically, change the learning rate to optimise for speed")
+
+**The rename, and the one thing that made it safe.** The label `facer_default` survived the deletion of the file it was named after, so a reader of a result table went looking for `models/facer_default.ubj`. It is now `facer_frozen` in `transfer_vs_crisprhal_nuclease.csv` and `frozen` in `design_benchmark.csv`, and the point is that **neither table was edited**: both were regenerated by the module that publishes them, and `git diff` shows three changed lines in each file, the label and nothing else, every digit of every number identical. For the transfer table that meant renaming the header of the cached prediction file the report step reads (`data/interim/post_freeze/transfer_vs_crisprhal/esp_facer.csv`), which is a column name in a working file and not a published number; for the design benchmark, the key of the cached out-of-fold predictions (`design_oof.npz`), which avoided a refit that could have moved the audited percentiles for the sake of a word.
+
+**What the rename could not reach, and why that is a deliberate stop.** The same configuration is called `champion` in `tune_configs.json` and in every stored table keyed to the search that named it, and **FACER default** or **original champion** in twenty-odd older result files. Those are left alone: three of them are quiet-machine timings whose numbers would move if re-run (`cost_repeats_*.csv`), one came off a Colab T4 (`cost_gpu.csv`) and one out of Docker (`boostmec_vs_facer_confirm.csv`), so "properly" there would mean either hand-editing result files or re-running measurements to change a word. The mapping between the three names is written down in `WORKFLOW.md` instead, next to the baseline's settings.
+
+**What the frozen baseline is, on record.** `WORKFLOW.md`'s configuration table now has three columns rather than two, and the third is the baseline -- depth 4, 400 trees, learning rate 0.05, 300 columns -- read by the audit out of the `champion` entry of `tune_configs.json`, since there is no file to read it from. The baseline's settings have not moved and will not: every frozen-model number in the report is measured on them.
+
+**A learning rate costs nothing to score, and the tuned model was paying for one it did not need.** Steps 0 to 3 of `tune_cheap` could not touch the baseline's 0.05, because the report measures against it. The deployed tuned model is under no such constraint, and its 0.0127 came from a search that was spending accuracy with the tree count free to reach a 4,000 cap. Scoring cost depends on trees and depth and not at all on the learning rate, so a higher rate is a free variable whose only effect is to let fewer trees do the same work. Step 4 (`--lr-sweep`) sweeps it: seven learning rates, everything else `d099x`'s, each fitted once to a cap chosen so its total step `lr x trees` is at least the anchor's, and scored at every tree-count prefix of that one fit through `iteration_range` -- a prefix of a boosted ensemble *is* the model trained with that many trees, which is the trick stage 2 used to choose 4,000 in the first place. **The control is the anchor's own learning rate, swept on stage 2's seeds: its curve has to be the one already in `tune_stage2.csv`, and it is, at all twelve shared tree counts with a maximum absolute difference of exactly zero.**
+
+**The surface** (15 DEV folds, seeds 42-44; `tune_cheap_tuned_lr.csv`). At each tree count, the best of the seven learning rates, beside what truncating `d099x` to that count gives instead:
+
+| trees | best lr | rho | vs the configuration | truncating it instead | retuning gains |
+|---|---|---:|---|---:|---:|
+| 100 | 0.08 | 0.6884 | -0.0364 | 0.5964 | **+0.0919** |
+| 200 | 0.08 | 0.7049 | -0.0199 | 0.6398 | +0.0652 |
+| 300 | 0.08 | 0.7092 | -0.0156 | 0.6648 | +0.0444 |
+| 400 | 0.05 | 0.7128 | -0.0120 | 0.6798 | +0.0330 |
+| 600 | 0.03 | 0.7158 | -0.0090 | 0.6971 | +0.0186 |
+| 800 | 0.03 | 0.7191 | -0.0057 | 0.7066 | +0.0125 |
+| 1,000 | 0.025 | 0.7206 | -0.0042 | 0.7122 | +0.0084 |
+| 1,200 | 0.025 | 0.7216 | -0.0032 | 0.7160 | +0.0056 |
+| 1,600 | 0.02 | 0.7228 | -0.0020 | 0.7207 | +0.0021 |
+| **2,000** | **0.016** | **0.7236** | **-0.0012** | 0.7229 | +0.0007 |
+| 2,400 | 0.016 | 0.7241 | -0.0007 | 0.7241 | +0.0000 |
+| 4,000 | 0.0127 | 0.7248 | — | 0.7248 | — |
+
+**Section 65 said retuning beats truncating; this is the size of it, and it is a function of where you are on the curve.** At 400 trees the gap is +0.0330 and at 2,000 it is +0.0007: the learning rate matters exactly where the ensemble is starved of trees, and not at all once it is near its plateau. That also means the free saving is bounded -- the plateau is the plateau, whatever the step size.
+
+**The sealed genes, and the rule declared before they were read.** The four cheapest shortlisted points were trained on all of DEV and scored on the 1,204 CONFIRM genes no search of any kind has seen, three seeds, differences bootstrapped over genes -- the protocol the headline rho is quoted on. The rule was the light model's, written into the module before the run: **ship the cheapest arm whose paired difference from the tuned configuration has a 95% interval containing zero.** The anchor is scored here too rather than quoted, and its control holds: it reads 0.7215, the number in `tune_confirm.csv` (`tune_cheap_tuned_sealed.csv`):
+
+| arm | trees | sealed rho | vs the configuration | vs the baseline | verdict |
+|---|---:|---:|---|---:|---|
+| the frozen baseline | 400 | 0.7073 | -0.0143 [-0.0174, -0.0111] | — | the baseline |
+| lr 0.025 / 1,000 | 1,000 | 0.7169 | -0.0047 [-0.0065, -0.0028] | +0.0096 | worse |
+| lr 0.025 / 1,200 | 1,200 | 0.7182 | -0.0034 [-0.0050, -0.0018] | +0.0109 | worse |
+| lr 0.02 / 1,600 | 1,600 | 0.7192 | -0.0023 [-0.0038, -0.0010] | +0.0119 | worse |
+| **lr 0.016 / 2,000** | **2,000** | **0.7205** | **-0.0010 [-0.0023, +0.0003]** | **+0.0133** | **same as the configuration** |
+| `d099x` | 4,000 | 0.7215 | — | +0.0143 | the anchor |
+
+One arm passes and the three cheaper ones are all resolved as worse, the nearest of them by -0.0023 with an interval whose high end stops at -0.0010. **Two times is where the free saving stops**, and 2.5x is available as a trade for -0.0023.
+
+**What ships.** `models/facer_tuned.{ubj,json}`, 2,000 trees at learning rate 0.016 over the same 450 columns at depth 5. Only the trees changed: the 450 columns, their indices, the 450 medians and the label quantiles in the metadata are **identical** to the 4,000-tree file's, so the substitution is a change of capacity alone and nothing about the representation a user is scored on. The file is 5,193,951 bytes against 10,454,987, with 55,853 leaves against 112,697 when both are fitted on DEV and counted in one run, and two runs of `train_model --model tuned` give identical sha256 for both files. Refitting the light model in the same command reproduced it **byte for byte**, which is the claim `README.md` makes for the shipped models and is now checked rather than asserted. Its settings are read back out of `tune_cheap_tuned_sealed.csv`, so the artefact cannot drift from the search that justified it -- the same construction the light model has had since section 67.
+
+**Measured cost** (one thread, best of seven, both arms timed in the same run; `tune_cheap_tuned_cost.csv`):
+
+| batch | the shipped cut | `d099x` | faster |
+|---|---:|---:|---:|
+| 1 | 0.0885 ms/guide | 0.1398 | 1.58x |
+| 100 | 0.0118 | 0.0236 | **2.00x** |
+| 10,000 | 0.00933 | 0.01857 | **1.99x** |
+
+At a batch of one the ratio falls to 1.58x because XGBoost's per-call overhead is most of the time, which is the same effect section 65 measured from the other side with ONNX. **Levels do not carry between sessions:** `d099x` reads 0.0181 ms at a batch of 100 in `cost_facer.csv` and 0.0236 ms here, a third more on a machine that had been fitting models for an hour. The ratio within one run is the quotable figure, and the report now says so.
+
+**The standard protocol, so what ships carries a lead of its own** (step 4d, `--lr-confirm`: the same 15 whole-gene folds as step 2, with the rankings step 2 cached, only the shipped configuration refitted; `tune_cheap_tuned_confirm.csv`). Rho **0.7212** (sd 0.0083) over 100,701 held-out guides, paired per fold:
+
+| against | their rho | difference | folds ahead |
+|---|---:|---|---:|
+| crisprHAL 2 | 0.6933 | **+0.0279 [+0.0239, +0.0318]** | 15 of 15 |
+| the frozen baseline | 0.7074 | **+0.0138 [+0.0127, +0.0149]** | 15 of 15 |
+| the tuned configuration | 0.7236 | -0.0024 [-0.0030, -0.0018] | 0 of 15 |
+
+**The honest reading is that this is a small trade and not a free lunch.** The sealed genes cannot separate the shipped cut from the configuration; the standard protocol, with fifteen paired folds and far more power, can, and says the cut costs about 0.0024 rho. Both are reported. The protocol that decides is the one with no selection in it, which is why the rule was written against it, but a reader who cares about the last 0.002 should know the fifteen folds resolve it.
+
+**The design path got cheaper as well as the model.** Half the trees means half the prediction, and one of the 450 columns is now one no tree splits on -- `V1121.xsgRNA.raw`, a single-position lookup, the same family as the baseline's sixteen dead base columns -- so the restricted featuriser builds 449. `check_design` re-ran clean on both shipped models: every protospacer, PAM and flank equal to the index, maximum absolute difference 0.0 in a column, in a prediction and between the three routes to a score, and the positive control holds, random normals with sd 1,000 in the dead slots leaving every one of the 600 scores exactly where it was. Re-timed (`e2e_facer_design.csv`, `e2e_facer_design_parts.csv`):
+
+| at 100 kb, own columns only | `facer_tuned` before | `facer_tuned` now |
+|---|---:|---:|
+| ms per guide | 0.0222 | **0.0136** |
+| the full 6,517-column block | 0.0408 | 0.0317 |
+| speed-up from restricting | 1.83x | **2.34x** |
+| against crisprHAL 2's 1.214 ms | 55x | **89x** |
+| the model's own share of the path | 44.3% | **28.2%** |
+
+**The light model needed no such change, and this is the measurement that says so.** Its 0.12 was chosen by a grid that ranked by fitted cost with the learning rate free, so it is already the best of the five learning rates at its own tree count and depth: in that cell of `tune_cheap_search.csv` 0.12 reads 0.7098 and the baseline's 0.05 reads 0.6929, so inheriting the baseline's step size would have cost it **0.0170 rho at the same price**.
+
+**What was not changed.** The two configurations the report measures -- `champion` and `d099x` -- are untouched, and so is every number measured on them, including the headline 0.7215 and the +0.0143 lead. `cost_facer.csv`, `design_benchmark.csv` and `tune_confirm.csv` continue to measure configurations rather than shipped files, which is correct for held-out claims (a shipped model is trained on every curated guide and cannot carry one), and `design_benchmark.py`'s header now says so. The consequence is that **neither file in `models/` is one of the report's measured configurations**: both are cost-cut descendants whose own numbers are in `tune_cheap_sealed.csv` and `tune_cheap_tuned_sealed.csv` and in each model's `accuracy_in_the_paper` metadata field. **A claim made here first, and wrong:** this paragraph originally said the paper Doc's appendix numbers for the tuned model's design-path cost were now stale and were the one thing the session did not fix. Checked afterwards by reading all fourteen tabs: the Doc quotes no design-path cost anywhere, and its only cost table (Table 11, from `cost_repeats_inference.csv`, `cost_repeats_fit.csv` and `model_size.csv`) measures the two *configurations* -- `cost_repeats inference` builds them through `latency._make_models` from `tune_configs.json`, and `model_size facer` refits `champion` and `d099x` on a fold -- so not one cell of it reads a file in `models/`, and nothing in the Doc moved. Section 67 stated a wrong count and a wrong file; this was a wrong location. All three were claims about where a number lives, made without opening the thing that holds it.
+
+**Audit.** Thirty-three checks were written in `report_checks_R6`, and because several of them sit in loops they run as **58**, which is exactly how far the audit total moved -- the count is stated here because section 67 stated one that turned out to be wrong. They cover the sweep's control, the retuning-against-truncating gaps at four tree counts, the shipped settings and their provenance, the sealed verdict and the rejected arms, the measured cost at three batches, the standard-protocol differences and the light model's cell. `paper_numbers_D` [D20] was re-pinned to the re-measured design path, including two band claims that reversed (the tuned model's 100 kb speed-up now passes two rather than staying under it, and its trees are about three tenths of the path rather than over two fifths). `verify_numbers` now checks the `WORKFLOW.md` table's third column against `tune_configs.json`. The audit is **3,905 checks, 0 mismatches**. The report grew 276 words, from 46,762 to 47,038.
+
+## 69. The learning-rate cut is withdrawn: `models/facer.*` is the published model, and `WORKFLOW.md` goes (7 Dec; the user: "i thought you meant from facer light--never mind. drop facer_tuned entirely. look through the report/appendix again to add markers. workflow.md can be deleted, i've already captured it in diagram form anyway. make another file which is a compilation of edits to the paper that need to be made")
+
+**What the instruction behind section 68 had meant.** "For deployment specifically, change the learning rate to optimise for
+speed" was read as an instruction about the tuned model, and section 68 cut its learning rate accordingly. It was about the light
+model, which had already been chosen that way. So the cut is withdrawn: the lineup is now the three things the user named --
+the frozen baseline (a configuration, no file), **`facer`**, the published model, and **`facer_light`**, the cheap one -- and
+`facer_tuned`, a fourth thing that was neither, is gone.
+
+**What ships, and the one control worth recording.** `models/facer.{ubj,json}` is the tuned configuration `d099x` with nothing
+moved: 450 columns, 4,000 trees, depth 5, learning rate 0.012716256741350442, seed 41, the tree count read out of stage 2
+(`tune_stage2.csv`) as it was before the cut. The refit is **byte-identical** to the file that stood before section 68 -- sha256
+`b55e9ba9df0fb04595a6090a03a2151252b69c6f985eb5ddbff334aa43080734`, 10,454,987 bytes -- so the published model's artefact is
+bit for bit the one the paper's accuracy rows describe, and the two measurements that depend on the artefact could be expected to
+return to where they were. They did: `check_design` reads rho **0.892047** again with **none of the 450 columns** unsplit, and
+the design path at 100 kb reads **0.0223 ms per guide** on its own columns (55x crisprHAL 2's 1.214 ms), with the trees back to
+**43.8%** of the path. `models/facer_tuned.{ubj,json}` is deleted; `facer_light.{ubj,json}` (351,942 bytes) is untouched.
+
+**Section 68's finding stands as a finding.** A learning rate still costs nothing to score, and 2,000 trees at 0.016 still reach
+rho 0.720540 on the sealed genes against the configuration's 0.721523 at twice the throughput. That is on record in
+`tune_cheap_tuned_lr.csv`, `_sealed`, `_cost` and `_confirm`, and in the report; what changed is that it is not deployed, and the
+15 standard folds' reading -- the cut 0.0024 behind the configuration in all 15 -- is now the reason not to.
+
+**The rename reached the flag, not the labels of the configurations.** `--model facer|light` in `design_guide` and `train_model`,
+`Facer(which="facer")`, `model_path` building `models/facer<ext>` for the published model; `design_check.csv` and
+`e2e_facer_design{,_parts}.csv` were regenerated by their own modules and now carry the row label `facer`. The label
+`facer_tuned` stays everywhere it names the *configuration* (`matched_search_folds.csv`, the `vs_crisprhal` arms,
+`cost_facer.csv`), because there it is still exactly right and renaming it would mean editing published numbers.
+
+**`WORKFLOW.md` is deleted** at the user's word -- the method is captured as a diagram -- and with it the two configuration-table
+checks and the cross-document token rule that governed it. `PAPER_EDITS.md` takes that rule's place, so the audit still holds one
+derivative document to the project's own numbers, and `README.md` links the new file where it linked the old one. The four
+documents that remain are `PROGRESS_REPORT.md`, `README.md`, `CODE_MAP.md` and this log, with `PAPER_EDITS.md` as the fifth.
+
+**The paper, marked not edited.** A fresh pass over the two live tabs placed **nine new ♄** (counted in the Doc after the
+edit, not from the batch that made it): the label
+"Default FACER" wherever it appears (Table 10, Table 11 and the caption), which is neither default nor a downloadable file; the
+Discussion's offer of the "default and tuned configurations" as the pair a user chooses between; the Discussion sentence that
+reads as an architecture claim, when equal tuning of crisprHAL 2 is the arm this project never ran; the Appendix's statement that
+Family A is mainly a coding-strand or purine proxy "for E. coli", which is a CRISPRi result and contradicts the paper's own
+Table 5; and three copy-editing errors. Every reason, with a suggested wording, is in `PAPER_EDITS.md`, which also lists the
+twelve marks placed in earlier sessions whose reasons were never written down, as checks rather than verdicts.
+
+**Audit. 3,907 checks, 0 mismatches** (3,905 before). Three checks went with `WORKFLOW.md` -- its cross-document token rule and
+the two comparisons of its configuration table against the shipped metadata -- and five arrived: the same token rule applied to
+`PAPER_EDITS.md`, the design check's rho, the full-block design-path cost at 100 kb for each shipped model (the figure the
+documents quote beside the restricted one), and `facer_light`'s size in bytes. The six checks on what ships now read
+`models/facer.json`, pin 4,000 trees and the learning rate, tie the tree count to stage 2's choice, and assert that the
+learning-rate cut is not a file in `models/`. `--reproduce --only design-check` is green.
+
+**Correction, same day (the user: "isn't crisprHAL 2 already searched by browne et al?").** Yes, and `PAPER_EDITS.md` entry 3
+originally said the opposite -- it suggested the paper admit that equal tuning of crisprHAL 2 "was not tested here". Two things
+were already on record and were not read before writing it: Browne et al. chose crisprHAL 2's learning rate, batch size, epochs,
+input length and read-count cutoff by five-fold cross-validation, so "as released" means *at settings its authors chose*, exactly
+as it does for FACER; and three nested searches of crisprHAL 2 on our own folds, which varied its architecture and regularisation
+as well, lifted it by at most +0.0014 (claim 6's product-level row in `PROGRESS_REPORT.md`). What is actually missing is scale and
+one split -- FACER's search was 200 draws plus a five-family mix at 97-157 draws per fold, and nothing has been searched on
+crisprHAL 2's own train/test partitions, the split the head-to-head uses. The ♄ stays: the sentence still reads as an architecture
+claim and still has the "comparable or surpassing" grammar. The entry now carries the above instead.
+
+## 70. What is actually wrong with the fourteen older marks, and the architecture sentence fixed in the Doc (7 Dec; the user: "fix that sentence in the doc then. update paper edits to reflect changes, but more importantly point out what's wrong with the existing markers")
+
+**The Doc sentence was edited, as asked.** The standing rule is mark-only -- the paper is the teammate's text and ♄ says "look at
+this", so the prose is not rewritten from this side. The user lifted it for this one sentence. The Discussion's fourth paragraph now
+reads "... can match or exceed the deep-learning configuration its authors chose. A nested search of crisprHAL 2's own
+hyperparameters on our folds, varying its architecture and regularisation as well as its learning rate, raised it by +0.0014
+(Appendix D.2), leaving FACER ahead, though no search of crisprHAL 2 reached the scale of the one behind FACER's own settings.", and
+its ♄ is gone. Two `replaceAllText` requests on the report tab, one to drop the mark and one to replace the clause, because the
+whole-sentence match spans text runs. Appendix D.2 already states the search and its two numbers, so the new sentence leans on the
+paper's own appendix rather than on this repository.
+
+**The teammate had already acted on three marks**, found by re-reading the Doc rather than by assuming the marks were untouched: the
+"sourcesource" typo is fixed and its mark removed; the duplicated "in predictive performance" is fixed with the mark kept (the
+6,232-to-412 claim it sits on is the actual question); and Table 10's row label "Default FACER" became "Untuned FACER" with the mark
+removed. **That rename does not fix the defect** -- those settings (400 trees, depth 4, learning rate 0.05, 300 columns) were chosen
+by one-knob sweeps before the 11 October freeze, so "untuned" is as wrong as "default"; XGBoost's own defaults are 100 trees, depth 6,
+learning rate 0.3. Table 11's row and the prose sentence still carry the mark. The paper now holds **16 marks in the report tab and
+four in the appendix**, counted in the Doc after the edit.
+
+**The fourteen marks placed in earlier sessions, checked against the stored files.** The reasons had never been written down, so each
+was re-derived from the file behind the sentence. `PAPER_EDITS.md` Part 2 now states the defect instead of the check to run.
+
+- **Methods, the cross-validation sentence.** The stated protocol -- whole genes to one fold, guides outside genes in 100-kb blocks,
+  three seeds "unless otherwise stated" -- is the protocol of Tables 3, 4 and 10, and nothing in the main text states the exceptions.
+  Tables 2 and 9 are the published matrix on five random-row folds over five seeds (25 folds in `ablation_main.csv`;
+  `interpret/representation.py`: "shuffled five-fold over rows, seeds 41 to 45"). Table 5 is one seed: the `seeds` column of
+  `flank_scale_summary.csv` is 1 for every window arm, against 3 for the reach ladder of Table 4. Table 6 is LightGBM, not the
+  XGBoost configuration the same paragraph describes, one fit per seed on the whole source screen. Table 7's two rows are five folds
+  on one seed against fifteen folds on three.
+- **Methods, the displacement sentence.** Accurate for the arm it describes (`flank_scale`, part `reach`: the protospacer, PAM and
+  1 kb of flank are re-cut from the genome at the shifted position; guide-derived columns and labels untouched). The one qualification
+  is that at 1 bp and 10 bp the re-cut windows overlap the true ones by more than 99%, so the retention there is near-arithmetic and
+  the decay worth reading starts at 100 bp. Downgraded to a wording note.
+- **Table 3 note, "the rest are detailed in Appendix E".** The pointer was dangling when the mark was placed; Appendix E exists now
+  and its Table 3.1 lists all eleven families. **Clearable.**
+- **Table 3 note, "most ... less than 0.02 ... whereas DNA thermodynamics and Family A".** The same file and protocol as Table 3
+  (`ablation_paper_folds_summary.csv`, whole-gene folds, 3 seeds x 5) give supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid
+  **+0.0651** and transcription **+0.0455**. All four are omitted from Table 3, all four beat every family it keeps except A and D
+  (the largest kept is binding energetics, +0.0181), and two beat DNA thermodynamics itself (+0.0972). The sentence is true of the
+  table and false of the measurement.
+- **Table 6 note, "a high percentage of predictive performance was retained".** The eSpCas9 row's 87.9% divides the arriving rho on
+  *all* target guides (**0.6891**) by the locally trained **0.7837**, and the target screen contains all 33,567 guides the model
+  trained on. On the 25,922 guides absent from the SpCas9 screen the arriving rho is **0.6615**, or **84.4%** of the same
+  denominator. The main text already quotes family A's increment on those guides (+0.1030) but not their retention, and the
+  denominators are five random-row folds inside the target screen while the numerator is one fit scored on the whole screen.
+- **Table 7 note, the human grouped cross-validation.** Three estimates exist and the sentence reports the smallest. Twin-grouped
+  (identical protospacer, 3 seeds x 5 folds): **0.3063** to **0.3289**, **+0.0226**. Random-row (five folds, seed 41): **0.3819** to
+  **0.4343**, **+0.0525**, and 49% of the human rows have a twin, so it leaks. Whole genes held out -- the protocol the Methods state
+  -- gives **+0.0441** in the paper's own Appendix F.6.3 (0.2972 to 0.3413), nearly double the figure the sentence builds on; under
+  human-fitted capacity Appendix F.6.1 has 0.4742 to 0.5011.
+- **Table 8 note, "including Family A changed the direction", and the Discussion's conservation sentence.** No interval attaches to
+  any row of Table 8. The project's only bootstrapped cross-kingdom intervals are on the shared-column arm
+  (`kingdom_transfer_boot.csv`, test rows resampled 2,000 times): E. coli to human **-0.0465 [-0.0612, -0.0311]** and back
+  **-0.0157 [-0.0323, +0.0009]**, the second already containing zero before family A is added to anything. `family_a_kingdom_transfer.csv`,
+  the file the table comes from, carries a fourth arm the table omits -- base + A at human-fitted settings -- where human to
+  E. coli is **-0.0091**: the sign change does not survive refitting the model on human.
+- **Discussion, "deterministic transformations ... particularly useful when training data is limited".** Nothing here measures it.
+  The matched comparison (412 candidate columns against 6,232) was only ever run at full size, where it is worth +0.00003, and
+  `sample_complexity.csv` varies the training rows from 4,000 to 26,853 with the *model* changing, not the representation.
+- **Discussion, "GC composition ... the most informative descriptor".** Supported against the purine and amino partitions (both about
+  -0.001) and not against the four base fractions. The GC row's 200 nt cell is the best of a 33-cell search on seed 41
+  (**+0.1063**, spread **0.0113** over its five folds) and was never replicated; the only cell replicated on seeds 42 and 43 is
+  250 nt (**+0.1062**). On the matched coarse grid GC is **+0.1048** against the four fractions' **+0.1029**, a gap of **+0.0019**
+  with per-fold spreads of **0.0108** and **0.0115**. The Results sentence is careful ("at a window length of 200 nt"); the
+  Discussion's reads as a ranking over every descriptor.
+- **Discussion, "flexibility, stability and structural properties".** The mechanism has been measured. Sequence-derived DNA shape
+  (family I) is worth +0.1174 alone but **+0.0018** on top of family A (0.7074 to 0.7092, `curated_joint.csv`), while *measured*
+  supercoiling (family K) is worth **+0.0253** on top of it. The structural reading is not separable from composition, and the
+  structural family that does add comes from data rather than from sequence.
+- **Appendix E.4, "Family A was rebuilt at a genomic coordinate shifted by X bp".** The sentence describes a rebuild and the table
+  under it is not one: `shift_null.csv` re-pairs stored family A rows to a circularly shifted position
+  (`controls/family_a_controls.py`), which is why its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome
+  arm is the main text's Table 4.
+- **Appendix E.6, "Table 3.5. GC strata of protospacer".** The old entry's reason was wrong: the appendix numbering is systematic
+  (Table N for a section's main table, Table N.x for its sub-tables), so there is nothing to fix there. What the table does miss is an
+  increment column, and the increment is what varies: family A is worth **+0.1277** in the lowest protospacer-GC stratum and
+  **+0.0460** in the 0.55-0.60 stratum, which bears on the main text's "not merely acting as a proxy for protospacer GC" and is
+  stated nowhere.
+- **Appendix E.7, "Table 3.6. Controls".** Every number in it checks out against the teammates' files
+  (`intergenic_orientation_controls_delta_ci.csv`, `reca_flank_summary.csv`, `asymmetry_replichore_summary.csv`,
+  `flank_high_uniqueness_stratum.csv`). Two things remain: the main text never mentions TSS orientation, recA, the replichores or
+  mappability, so the table is unreferenced; and the matched TSS row's interval contains zero while the unmatched row's does not, so
+  the direction result needs both rows if it is used at all.
+
+**Audit. 3,956 checks, 0 mismatches** (3,907 before). The 49 that arrived are a new module, `sgrna/paper/paper_marks.py`: every
+number `PAPER_EDITS.md` states about a marked sentence, recomputed from the file it came from, because those numbers are in no other
+document. Numbers the file quotes from the paper stay exempt (the defect being reported is that the paper says them), and the human
+and control figures that live in the teammates' files are quoted from the paper and named, not recomputed here.
+
+## 71. `facer_light` is dropped; the frozen baseline ships again as `facer_default` (7 Dec; the user: "we've decided to temporarily drop facer light, as it's not a very large improvement and is less accurate. re-instate the frozen baseline as facer default and drop facer-light altogether, keeping only a brief mention in the cost section")
+
+**What ships.** Two files again, and they are the pair the paper's Discussion describes: `models/facer.{ubj,json}`, the tuned
+configuration `d099x` verbatim (450 columns, 4,000 trees, depth 5, learning rate 0.0127; 10,454,987 bytes), and
+`models/facer_default.{ubj,json}`, the frozen baseline `champion` verbatim (300 columns, 400 trees, depth 4, learning rate 0.05;
+683,106 bytes). `models/facer_light.{ubj,json}` (351,942 bytes) is deleted. The flag is `--model facer|default` in
+`design.train_model` and `design.design_guide`, and `train_model`'s `NAMES` maps each shipped name to the row of
+`tune_configs.json` that justifies it (`facer` to `d099x`, `default` to `champion`), so neither file can drift from its own search.
+
+**Why.** The cost cut bought 1.51x less scoring cost for rho 0.7062 on the 1,204 sealed genes against the baseline's 0.7073 -- a
+difference of -0.0010 [-0.0029, +0.0010], which those genes cannot resolve, but a point estimate that is behind. The user's call:
+not a large enough improvement to carry a third released file, and less accurate.
+
+**The byte-identity control, which is why the earlier measurements still apply.** Refitting `champion` through
+`design.train_model` reproduces the artefact that shipped before section 67 exactly -- 683,106 bytes, sha256
+`189840dc86e6ee398e2560b731d61a3718fc229f390bfa0c741d8b62b337e194`, the same 300 columns and medians -- so every `facer_default`
+number measured before 6 December describes this file and not a sibling of it. The two artefact-dependent measurements were re-run
+anyway, so the labels in the result files are produced rather than edited by hand: `design_check.csv` (300 columns kept of 6,517,
+20 of them split on by no tree, scores identical by three routes and unmoved by random values in the unsplit slots, rho 0.892
+against the measured score of the 600 training guides it checks) and `e2e_facer_design.csv` with its parts file.
+
+**The design path, re-measured for both shipped models.** At 100 kb, each model building only its own columns: `facer_default`
+0.0048 ms per guide against crisprHAL 2's 1.214 (252x) and `facer` 0.0221 (55x), where the full 6,517-column block costs 0.0232
+and 0.0411 in the same run. The prediction is 6.6% of the default model's design path and 44.3% of the published model's, which is
+why the restricted featuriser helps the small model most -- and why the figure to compare on equal terms is 55x, not 252x.
+
+**Where the dropped configuration's numbers live.** The cost section of `PROGRESS_REPORT.md` keeps one statement of what those
+settings bought (300 trees at depth 3, learning rate 0.12: rho 0.7062 against 0.7073, 1.51x cheaper), `results/RESULTS.md` records
+that it shipped on 6 December and was withdrawn on 7 December, and sections 66 and 67 above stand as the record of the search and
+of the day it shipped. Nothing was removed from `results/`: the `tune_cheap_*.csv` files are all still there, and the
+configuration is now a measurement rather than a file.
+
+**Everything that moved.** Code: `design/train_model.py` (`NAMES`, `PAPER`, `settings`, the flag, the docstring),
+`design/design_guide.py`, `design/check_design.py`, `cost/latency.py`, `paper/report_checks_R6.py` (the shipped-model block pins
+400/d4/lr0.05/300, 683,106 bytes and the sha256, and that `facer_light.{ubj,json}` do not exist; two checks were added for the
+sealed-gene figures the cost section now quotes), `paper/paper_numbers_D.py` [D20], and the headers of `tuning/tune_cheap.py` and
+`paper/verify_numbers.py`. Documents: `README.md`, section 1.6 of `Runjia/README.md`, `models/NOTICE.md`, the cost table and two
+paragraphs of `PROGRESS_REPORT.md`, two rows of `results/RESULTS.md`. Results regenerated: `design_check.csv`,
+`e2e_facer_design.csv`, `e2e_facer_design_parts.csv`; `cost_facer.csv` needed nothing, because its rows are configurations rather
+than shipped names.
+
+**The paper.** Two marks were cleared in the Doc on the user's instruction -- the Methodology displacement sentence and the Table 3
+pointer to Appendix E (entries 2 and 3 of Part 2 in `PAPER_EDITS.md`). The Discussion's trade-off sentence ("The default and tuned
+configurations show a trade-off...") is true again now that the released pair is the baseline and the tuned configuration, so the
+mark this project put on it is void; the Doc edit that removes it was refused by this session's permission classifier and is left
+for the user. Counted in the Doc at 13:48, the marks stand at **11 in the report tab and four in the appendix**: three came off
+between 12:30 and 13:48 without the sentence changing, which is recorded in `PAPER_EDITS.md`.
+
+**Audit. 3,962 checks, 0 mismatches** (3,956 before). The net six: `report_checks_R6`'s shipped-model block, rewritten to pin the
+default model's trees, depth, learning rate and columns, its 683,106 bytes, its sha256 and that `facer_light.{ubj,json}` are gone;
+two new checks for the sealed-gene figures the cost section now quotes (rho 0.7062 and 0.7073); and [D20]'s `facer_light` rows
+re-pinned to `facer_default`, including the ratio band (200 to 300, where the light model's was 200 to 400).
+
+## 72. The exception tables re-measured on three seeds, the repeat count measured to ten, and intervals on the transfer table (7 Dec; the user: "for the tables that aren't using the 3-seeds standard, re-measure and update their numbers to be on 3 seeds instead of repeatedly claiming exceptions. why 3 actually, and not 5 or 10 or something? ... for the transfer to c. rodentium and that human table, update the numbers with ones that compare under the same protocol. add in the CI's too. run that test you mention")
+
+Four tables were measured on a protocol the paper's Methods sentence does not describe (`PAPER_EDITS.md`, Part 2 entry 1). Three
+are now on the standard one, the fourth is a deliberate departure with a reason, and the repeat count itself was measured instead
+of argued.
+
+**Why three seeds (new part `seed-count` of `interpret/flank_scale.py`).** Noshay et al. specify five-fold CV and no repeat of it,
+so their "five" counts folds, which this project also uses; three seeds is three times their replication, not three fifths of it.
+The headline contrast (family A over the 20-mer under the same 300-column selection, whole genes held out) was then run on ten
+partitions, seeds 41-50: eight fresh partitions, 80 fits, 44 min on three threads, with seeds 42-43 read from `flank_scale.csv`
+and seed 41 refitted as a control that reproduces its stored rows to 1e-12. `results/flank_seed_count.csv` and
+`flank_seed_count_summary.csv` (one row per S = 1..10: the gain, its spread over folds and over seed means, and a 95% interval
+computed each way). The gain stays within 0.1606-0.1612 at every S, a spread of 0.0006; the fold interval is +-0.0155 at one
+seed, +-0.0054 at three, +-0.0049 at five and +-0.0030 at ten; the between-seed sd over all ten seeds is 0.00080 against a fold
+sd of 0.01057, 13.2x larger. So one seed is the only inadequate choice, and past three the return is small and slow (10% measured
+narrowing from three to five, 45% from three to ten, at 1.7x and 3.3x the fitting cost).
+
+**Table 5, the composition sweep: three seeds, and five windows that were only ever a search.** Parts `window` and `partition`
+were re-run on seeds 42 and 43 (18 + 28 arms), and part `window` was extended from the nine coarse GC windows to the 14 of
+`PARTITION_WINDOWS`, because the five finer ones (75-400 nt) existed only as seed-41 cells of the asymmetric search -- a search
+may explore on one partition, but the paper's Table 5 reads its cells as a ranking. Every cell of that table survives the
+re-measurement: GC's best window is 200 nt at +0.1062 [+0.1008, +0.1115], the four nucleotide fractions peak at 250 nt at
++0.1027, purine and amino span -0.0006 to +0.0006 with every one of their 28 intervals containing zero, the plateau is exactly
+150-500 nt, and 5,000 nt is +0.0423. What the re-measurement adds: the maximum is **not** separable from 250 nt (+0.0005
+[-0.0004, +0.0013], 10 of 15 folds), the two GC columns recover 66% of the whole family's gain, and GC beats the four fractions
+at eight of the nine windows they share with intervals clear of zero (+0.0024 to +0.0041; +0.0008 [-0.0008, +0.0025] at 1,000
+nt), which is the half of `PAPER_EDITS.md` entry 9 that had never been measured.
+
+**Table 6, the transfer table: paired on the same held-out rows, in all three directions.** `compare/transfer.py --retention`
+now carries the table: the target's guides are split into grouped folds, the local model is fitted on the other four, the
+arriving model is one fit on the whole source screen, and both are scored on the same held-out rows, three model seeds x five
+folds, the XGBoost champion on both sides (`results/transfer_retention.csv`). E. coli SpCas9 -> eSpCas9 87.9% [87.8, 88.0];
+-> C. rodentium 91.5% [90.9, 92.2]; back 89.2% [88.8, 89.6]; and -- the row the paper does not have -- eSpCas9 restricted to the
+5,184 guides per fold absent from the SpCas9 library, 85.0% [84.7, 85.2]. The unpaired figures these replace (87.9, 91.1, 88.7)
+are within half a point in every row, so the re-measurement confirms the table and supplies what it lacked: an interval, a
+like-for-like denominator, and the separation of the shared guides, which is worth 2.96 points [2.67, 3.24] of retention (entry
+5). Family A's share of the arriving rho is +0.0950, +0.0725 and +0.1423 in the three directions and +0.1031 [+0.1009, +0.1053]
+on the unseen eSpCas9 guides, which confirms the paragraph's own +0.103 exactly; without it the same transfers keep 87.4%, 88.7%
+and 88.2%, so the flank features raise retention rather than merely surviving it.
+
+**Table 7, the human ladder,** was put on one protocol earlier the same day (section 71's companion work): three designs, three
+seeds x five folds each, `results/human_protocol_compare.csv`; entry 6 of `PAPER_EDITS.md` carries it and withdraws its own
+suggestion.
+
+**Tables 2 and 9 keep their partition, and this is now stated once rather than left as an exception.** They run five seeds, which
+is more replication than the Methods sentence promises; the random-row five-fold partition is the design of the matrix's own
+paper and of the program Table 9 compares against, so re-partitioning by gene would make the comparison incomparable rather than
+stricter.
+
+**The scarce-data test the Discussion needed** (`interpret/representation.py --scarce`, `results/representation_scarce.csv`):
+the 412 portable columns against all 6,232 on nested subsets of each fold's own training pool, same 25 folds. At 4,000 training
+rows the 412 lead by +0.0076 [+0.0052, +0.0099] (0.4906 against 0.4831, 21 of 25 folds), at 8,000 they are level (+0.0007
+[-0.0021, +0.0035]) and on the whole 11,104-row pool they lose (-0.0022 [-0.0044, +0.0001]). The mechanism is the selector:
+both arms take 300 columns, so the portable arm ranks 412 candidates and the full arm 6,232.
+
+**What is still on one seed** is now written out once, in Appendix C0 of `PROGRESS_REPORT.md`, with the reason for each: the
+crisprHAL head-to-heads (21 min a fit), the searches (whose winners are replicated), the three `headtohead` layer increments
+(an hour of fitting, not run), and single controls that state their own uncertainty.
+
+**The displacement ladder** (part `displacement`, the arms `family A shifted S`) was the last one-seed table in
+`flank_scale.csv`; on seeds 42 and 43 it keeps 68% [66, 69], 57% [55, 59], **31%** [29, 34] and 6% [3, 8] of the aligned gain at
+100 bp, 300 bp, 1 kb and 3 kb (the 1 kb figure was 32% on seed 41), and from 10 kb out every interval contains zero. All 70 arms
+of `flank_scale.csv` now have three seeds, which the audit pins.
+
+**Everything that moved.** Code: `interpret/flank_scale.py` (the new part `seed-count` with `run_seed_count`,
+`seed_count_folds` and `summary_seed_count`; part `window` extended to the 14 GC windows; `summary()` gained `gain_lo`/`gain_hi`),
+`compare/transfer.py` (`--retention`, `--source`, `--source-genome`, `--seeds`), `compare/human_shape.py` (`--protocols`),
+`compare/family_a_by_organism.py` and `cohorts/curated_ablation.py` (intervals on every row), `interpret/representation.py`
+(`--scarce`), `paper/figures_paper.py` (panel b of Figure 1 on 15 folds), `paper/hooks.py`, `paper/reproduce.py` (three new
+cases), and the audit modules `paper_numbers_B`, `paper_numbers_D`, `paper_marks`, `report_checks_R1`, `R5`, `R8`. Documents:
+`PROGRESS_REPORT.md` (the transfer table and its three readings, the 14-window ladder, the scarce-data paragraph, the human
+ladder, Appendix C0's "How many repeats, and why three", "A search is not a table" and the inventory of what is still on one
+seed), `results/RESULTS.md` (four rows added or rewritten), `PAPER_EDITS.md` (entries 1, 5, 6, 8 and 9 rewritten; Part 5 added
+with the cell-level replacements, read against the Doc at 17:16). New result files: `flank_seed_count.csv`,
+`flank_seed_count_summary.csv`, `transfer_retention.csv`, `representation_scarce.csv`, `human_protocol_compare.csv`.
+
+## 73. The layer increments on three seeds, and five marks cleared in the Doc (7 Dec; the user: "do the headtohead layer increments on 3 seeds too. remove markers from the docs where appropriate, if they've been addressed by this set of runs")
+
+**The last one-seed table.** `compare/headtohead.py --run --arms curated_all curated_flank curated_local curated_longrange
+curated_matched` on seeds 41, 42 and 43 (51 new folds, about 15 minutes; two of the arms had only three of their five folds at
+seed 41). The three layer increments, paired per (seed, fold) over 15 folds and ahead in all of them: near-cut sequence
+**+0.0744** [+0.0706, +0.0783], out to crisprHAL's ±189/166 nt span **+0.0538** [+0.0506, +0.0570] more, the 50-1,000 nt windows
+**+0.0345** [+0.0318, +0.0371] more, together +0.1627 [+0.1577, +0.1678]. The seed-41 figures they replace were +0.074, +0.055
+and +0.035, so the decomposition is unchanged and now has intervals; the near-cut arm's missing two folds are filled, so the
+caveat that went with it is gone. The decision-scale figures hold exactly: the expected pick of ten candidates moves from the
+**69.6th to the 75.9th** percentile, a paired +6.28 points [+6.01, +6.55]. The module writes to the main project's `results/`
+(`config.RESULTS`, which `run_ext.sh` does not redirect), so the file was copied into the fork afterwards; `published_rows`, the
+row-equalisation arm no document quotes, is left at one seed and the audit pins that it is the only such arm. Two older checks moved with the new folds: the near-cut arm of the matched-span table (Part 5 of the report) is now five folds at seed 41 rather than three, 0.6194 ± 0.0097 against crisprHAL 2's 0.6971 on the same folds (-0.078, where the three-fold figure was 0.6178 and -0.076), and a stale guard on an 8-row mean of `curated_flank` (0.7072) became the 15-fold 0.7077.
+
+**Five marks cleared in the Doc** (report tab, `replaceAllText` on the mark prefix alone; re-read afterwards and the two tabs are
+identical once every remaining mark prefix is dropped). They are the sentences this round of runs answered: the Table 6 retention
+sentence, the Table 7 +0.0226 sentence, the Discussion's "deterministic transformations" sentence, the Discussion's "most
+informative descriptor" sentence, and the trade-off sentence that had been void since `facer_light` was dropped. The report tab
+now holds **six** marks and the appendix four. `PAPER_EDITS.md` Part 6 records each one with what answered it, and says why the
+Methodology protocol sentence keeps its mark: three of its four exceptions are gone, but the published-matrix tables still use a
+partition the main text does not name.
+
+## 74. Tables 5 and 6 rewritten in the Doc, and the protocol exception stated once (7 Dec; the user: "update the paper doc's table 5 and 6 with the new numbers. make 1 disclaimer for the published-matrix tables")
+
+The third and fourth exceptions to mark-only, on the user's instruction. Every cell of the paper's Tables 5 and 6 was replaced
+with the three-seed measurement of §72, and the protocol sentence in Methods now names its own exception, so the paper no longer
+has to carry one per table.
+
+**How the edit was made.** `read_doc` on the live Doc, then the cell ranges of both tables computed from the returned JSON and
+issued as `insertText` + `deleteContentRange` pairs in descending index order (insert before the paragraph mark, then delete the
+old run, so each cell keeps its Times New Roman 12 formatting), followed by four `replaceAllText` requests restricted to
+`tabsCriteria: ["t.w0yjtbzcwu02"]` so the three archived drafts of the same paragraphs were left alone. The batch was guarded by
+`writeControl.requiredRevisionId`; the first attempt was **rejected** because the teammate's revision had moved since the read,
+and a block-level diff of the two reads showed their edit touched neither live tab's text, so the recomputed indexes were
+identical and the batch applied unchanged on the second attempt. A block-level diff after the write shows exactly four changed
+blocks in the report tab and none in the appendix.
+
+**Table 5.** GC `+0.106` → `+0.1062 [+0.1008, +0.1115]`; the four-base row `+0.103` → `+0.1027 [+0.0973, +0.1081]`; the two
+`≈ 0` cells now carry the span of their own 14 arms (purine `−0.0006 to +0.0002`, amino `−0.0006 to +0.0006`, recomputed from
+`flank_scale_summary.csv` for the cell rather than quoted from the combined figure in the report, which covers both families at
+once). The window lengths (200 nt, 250 nt) and the surrounding text were already right and were not touched.
+
+**Table 6.** All twelve cells replaced with the paired figures of `transfer_retention.csv`
+(`0.6936 / 0.7888 / 87.9% [87.8, 88.0] / +0.0950 [+0.0918, +0.0983]`;
+`0.6984 / 0.7630 / 91.5% [90.9, 92.2] / +0.0725 [+0.0646, +0.0804]`;
+`0.6289 / 0.7051 / 89.2% [88.8, 89.6] / +0.1423 [+0.1327, +0.1520]`), and the two numbers the paragraph below repeats from the
+table with them: `Δρ = +0.149` → `+0.1423`, and the absent-guide sentence's `+0.103` → `+0.1031 [+0.1009, +0.1053]`, which also
+gained the retention on those guides (85.0% [84.7, 85.2]) because that is the figure the shared-library limit turns on.
+
+**The disclaimer.** One sentence added after "This was repeated across three random seeds unless otherwise stated.": that every
+analysis of the published feature matrix (Tables 2 and 9, and Appendix Table 3) keeps that matrix's own protocol of shuffled
+five-fold cross-validation over rows repeated across five random seeds, since re-partitioning those folds by gene would make the
+comparison with the published model incomparable rather than stricter. `PAPER_EDITS.md` entry 1 suggested replacing "unless
+otherwise stated" with that exception; the phrase was **kept** instead, because the crisprHAL 2 head-to-heads behind Tables 10
+and 11 are still one seed by design (21 minutes a fit; Appendix C0 of the report lists them), so the sentence would over-claim
+without it. With the exception stated, that sentence's ♄ came off: the report tab now holds **five** marks and the appendix four.
+
+## 75. The fourth transfer row in the Doc, and one local clone instead of two (7 Dec; the user: "add it as a row. also update paper_edits. and you can probably commit everything to the fork and delete the cloned folder--it's going to end up being the samething as the main repo anyway")
+
+**The row.** Table 6 of the report tab now has four rows: the eSpCas9 transfer scored on the guides the source model never saw
+sits directly under the eSpCas9 row, `0.6664 / 0.7843 / 85.0% [84.7, 85.2] / +0.1031 [+0.1009, +0.1053]`, so the shared-library
+inflation that §72 measured (2.96 points [2.67, 3.24] of retention) is visible in the table rather than only in the sentence
+below it. `insertTableRow` leaves five cells on the document's default style, not the table's, so the inserted text was set to
+Times New Roman 12 and the four numeric cells centred to match. The paragraph's "all three transfer experiments" became "every
+row above", because the new row is the first row's transfer on a subset of its own test rows and not a fourth transfer; the
+sentence quoting the same two figures stays, since it carries the one thing the row label cannot -- that the subset is the 25,922
+guides absent from the SpCas9 screen. A block diff of both live tabs shows the one added row and the one changed paragraph.
+
+**One local clone.** The shared repository was cloned beside the fork so that `mirror_to_shared.py` had somewhere to apply the
+change set; everything in it has been pushed, so the clone was removed on the user's instruction and the mirror now begins with a
+fresh `git clone https://github.com/smal-boi/RSI-Crispr.git ../RSI-Crispr` (`CODE_MAP.md` says so where it describes the tool).
+Nothing was lost: the clone's branches (`main` at the mirror commit, `docs/add-readme`) both matched their remotes, there were no
+stashes and no uncommitted change, and the teammates' 54 `folds_*` files live in the shared repository's own history, which the
+mirror has never touched. Two things in it were untracked by `.gitignore` and existed nowhere else, so they were moved to
+`archive/from-shared-clone/` in the project rather than deleted: `ecoli models comparison/` (45 files, 40 MB -- the fitted
+selectors, champions and per-seed results of the four August model families, regenerable from
+`archive/baseline_ecoli_sgRNA_model.py`) and an 11 MB `ecoli_genome.gb`.
+
+## 76. `PAPER_EDITS.md` holds only what the paper still needs, and the old copier is deleted (7 Dec; the user: "delete it. also, take out sections of paper_edits that have already been completed")
+
+**`sync_to_shared.sh`** is gone from the project root. `mirror_to_shared.py` replaced it on 27 November (section 42) and the copy
+at the root was the last thing pointing at the old way of working -- the shared repository nested inside the working folder, a
+copier that wrote stale mirrors and never deleted. Two documents described it and now describe the mirror instead: `CODE_MAP.md`
+where it names the supported tool, and the project's own root README (not in this repository), whose folder map still listed the
+script and the nested `RSI-Crispr/` clone that section 75 removed.
+
+**`PAPER_EDITS.md` went from 600 lines to 252.** Eleven sections whose defect no longer exists were taken out and replaced by one
+**Closed** table at the top of the file: for each, what it was about, what happened to it, and what -- if anything -- is still
+worth adding on its account. The entries removed are Part 1 entries 2 and 3, Part 2 entries 1, 2, 3, 5, 6, 8 and 9, the
+cell-level replacement list of Part 5 that has now been applied, and Parts 6 and 7, whose record of which marks came off and
+which cells changed lives in sections 73, 74 and 75 of this log. What stays is an entry for each of the nine live marks (Part 1
+entries 1, 4 and 5 and Part 2 entries 4, 7, 10, 11, 12, 13 and 14), the three defects that lost their mark but not their defect
+(Part 4), the consistency question nobody has marked (Part 3), and the two items of the replacement list that are still open:
+Table 7's third human design and the figure for the appendix's empty Figures heading.
+
+The entry numbers were **not** renumbered, because this log, `PROGRESS_REPORT.md` and `sgrna/paper/paper_marks.py` all cite them;
+the gaps in the numbering are the closed entries, and the file says so. The pins in `paper_marks.py` for the four closed entries
+it covers (1, 5, 6 and 9) were kept and labelled `(closed)` so the figures behind the new table stay audited, which its docstring
+now explains.
+
+**A consequence of section 75, found while re-running the audit here.** Five audit modules read a teammate's files from
+`config.ROOT / "RSI-Crispr"` -- Jacky's orientation and cross-kingdom tables (R4, R5, R7, R8) and the teammate's human
+gene/random-partition folds `folds_hdisc_grp_*` (R5) -- and each of those checks is guarded by `if ... exists()`, documented as
+"skipped when absent". With the shared repository no longer checked out beside the fork, they are absent, so the audit now runs
+**4,287 checks instead of 4,351**: 64 teammate checks are skipped and nothing in the output says so. The audit is still green on
+everything it runs, and the numbers themselves are unchanged -- they are quoted in the report from the teammates' files and
+recomputed only when those files are there -- but a silent reduction in an audit is the kind of thing this project does not
+leave standing. Cloning the shared repository beside the fork restores them; whether to do that, keep a local-only copy of the
+ten or so CSVs at that path, or make the skip print a line of its own, is the user's call and is not decided here.
+
+## 77. The audit says when it skips, and `PAPER_EDITS.md` is cut to one entry per mark (7 Dec; the user: "do 1. also read through the report again and update paper edits to have the minimum necessary amount of information")
+
+**The notice.** Option 1 of the three at the end of section 76. `verify_numbers.main()` now prints, immediately above its totals,
+a NOTE whenever `<project root>/RSI-Crispr` is not checked out: that the teammates' files are absent, that every check reading
+them is skipped, which modules those are (Jacky's orientation and cross-kingdom tables in R4, R5, R7 and R8; the teammate's
+`folds_hdisc_grp_*` human partition folds in R5), how many checks that was when the notice was written, and the `git clone` that
+restores them. The guards themselves are unchanged -- they are `exists()` tests with a bare `continue`, and silence was the whole
+problem. Verified by running the audit: the NOTE prints above `4287 checks, 0 mismatches`.
+
+**The re-read.** Every ♄ in both live tabs was extracted from a fresh `read_doc` and matched against its entry: nine marks at
+22:05 on 7 December, five in the report tab (Table 11's first row, the sentence under Table 11, the Table 8 note, the Discussion's
+mechanism sentence, the Discussion's cross-kingdom sentence) and four in the appendix (E.4's shift sentence, Table 3.5, Table 3.6,
+F.5.1), which is exactly the nine the file accounts for. Two things the re-read corrected: the second Table 11 mark is on the
+**sentence under the table**, not the caption, which that entry's title had said; and Appendix E.4's sentence is missing its
+offset altogether -- it reads "shifted by  bp" -- which is now part of the entry. The three unmarked defects were confirmed still
+present word for word, and Table 10's row still reads "Untuned FACER".
+
+**The trim.** `PAPER_EDITS.md` goes from 252 lines to 195, and from four Parts to five headings: the nine marks, the unmarked
+defects that remain, the one thing to decide, what is still worth adding, and Closed. Each marked sentence now carries its quote,
+two or three sentences of what is wrong with the number that settles it, and one suggested wording -- the long alternative
+readings, the "not an error" asides and the history of each mark are gone, since the log holds the history and
+`PROGRESS_REPORT.md` holds the measurements. The entry numbers are still the original ones.
+
+## 78. The four marks whose defect was a missing number, fixed in the Doc (7 Dec; the user: "fix the number ones in the doc")
+
+The fifth exception to mark-only. Each of these was a sentence or a table that the project's own stored files could complete, so
+each was completed rather than marked, and the three that carried a ♄ lost it: **six marks remain, three in the report tab and
+three in the appendix**.
+
+| entry | what went into the Doc | recomputed from |
+|---|---|---|
+| Part 2, entry 4 (Table 3 note, already unmarked) | a sentence saying the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651**, transcription **+0.0455**, with a pointer to Appendix E.2 | `ablation_paper_folds_summary.csv`, `gain_same_selection`, which is the column Table 3's own Δ reports |
+| Part 2, entry 7 (Table 8 note) | a fourth row, *guide-derived baseline + Family A (settings fitted on human)*, Human → *E. coli* **-0.009** and no value in the other direction, and a sentence saying the sign change is not robust and that every value in the table is a point estimate without an interval | Jacky's `family_a_kingdom_transfer.csv`, arm `base+a_flank_human_fitted` (-0.009148; the three rows the table already had match it to the digit: -0.048872, -0.010132, 0.041768, 0.108320, 0.021971, 0.016511) |
+| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
+| Part 2, entry 13 (Appendix Table 3.5) | a Δρ column -- **+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata -- and, in the Results paragraph on protospacer GC, one sentence saying the gain is concentrated in AT-rich protospacers | `gc_strata_ablation.csv`, baseline against a_flank in each stratum |
+
+**The file for entry 7 had to be fetched back.** `family_a_kingdom_transfer.csv` is Jacky's, and it lived only in the shared
+repository that section 75 removed, so the number behind the new row could not be recomputed from this machine -- the audit's own
+NOTE (section 77) says as much. Rather than write an unverifiable figure into the paper, the file was fetched from the shared
+repository through the GitHub API into the session scratchpad, read there, and the Doc edit made only after the three rows the
+table already held were confirmed to the digit. Nothing was copied into either repository, and the audit still skips those checks.
+
+**Mechanics.** Two guarded batches per tab, index-based requests before any `replaceAllText` so the text edits could not shift a
+table start, and the inserted cells restyled to match their neighbours (`insertTableRow` and `insertTableColumn` leave cells on
+the document default: Times New Roman 12 and centred in the report's Table 8, Times New Roman with a bold header in the
+appendix's Table 3.5). A block diff of both live tabs shows the one new row, the one new column, the four changed paragraphs and
+nothing else. `PAPER_EDITS.md` is down to 142 lines: five entries for the six remaining marks, two unmarked defects, the one thing
+to decide, two things still worth adding, and fifteen Closed rows.
+
+**Both new paper numbers are pinned in the same edit that wrote them.** `paper_marks.py` entry 13 now recomputes all five strata
+of the new column, not only the two extremes (74 checks, 0 mismatches), and `report_checks_R5` gained a pin for Table 8's fourth
+row inside the guarded Jacky block, so it is recomputed whenever the shared repository is beside the fork and reported as skipped
+by section 77's NOTE when it is not. The pins of the entries this section closes (4, 10 and 13) stay where they are, labelled
+`(closed)` like 1, 5, 6 and 9 before them.
+
+## 79. Two markers in the Doc: ♄ for wrong, 🜸 for written from this side (7 Dec; the user: "never fix the wording ones, only mark them out. the report needs to be human written. if there's anything in the report/appendix that's AI-written, mark them with a 🜸. update paper_edits to only contain outstanding necessary changes and their explanations")
+
+**The standing rule, from here on.** Wording in the paper is never fixed from this side -- it is marked and left for a person,
+because the report has to read as human-written. Numbers, cells, rows and columns are still corrected in the Doc when the user
+asks for it; prose is not. The four edits of section 78 were made before the rule was stated, and the two of them that are prose
+are now marked rather than reverted, because reverting would throw away a correction the user asked for.
+
+**Every passage written into the live tabs from this side now carries 🜸** (U+1F738, alchemical marcasite), the way a wrong or
+questionable sentence carries ♄. Thirteen marks in twelve places, twelve in the report tab and one in the appendix: the Methods
+disclaimer (section 74), the Table 3 note sentence, Table 5's two "≈ 0" cells, the protospacer-GC sentence, Table 6's added row
+label, the two edits in the paragraph under Table 6, Table 8's added row label, the Table 8 note clause, the Discussion's
+mechanism clause, the two Discussion sentences on architecture (section 70), and the Δρ header of Appendix Table 3.5. The marker
+sits immediately before the words it covers, so a mark inside a sentence covers the clause and not the sentence. A fresh
+`read_doc` lists thirteen 🜸 and the six ♄ untouched.
+
+**What is not marked, and why.** A number that replaced a number in a cell that already existed carries no authorship: every cell
+of Tables 5 and 6, the two figures the paragraph under Table 6 repeats from the table, and the five increments of Appendix
+Table 3.5 are measurements the user asked to have put there. The two whole rows and the one whole column added from this side are
+marked at their label or header, which is the only prose in them. `PAPER_EDITS.md` says this in as many words, so the choice is
+visible and reversible in one pass.
+
+**`PAPER_EDITS.md` is now outstanding work only**, 144 lines: the six ♄ entries, the thirteen 🜸 passages with what each needs,
+the two unmarked defects that remain, and the one inconsistency to decide (the flank-GC decile, computed twice with different
+answers). The Closed table and the records of what was changed when are gone from it -- sections 70 and 72 to 79 of this log hold
+that. Two optional improvements that the file used to carry are recorded here instead so they are not lost: **Table 7 could take
+the third human design** (locus-grouped at 10 kb, +0.0182 [+0.0108, +0.0255], the strictest partition this fork can build, beside
+the +0.0480 and +0.0226 it already shows), and **the appendix's Figures heading is still empty** although the figure that belongs
+there, the offset ladder beside the window ladder on three seeds, is `results/figures/p_fig1_reach.pdf`.
+
+## 80. Intervals in Table 8, and two marks withdrawn as reading artefacts (8 Dec; the user: "mark the two unmarked ones too. put intervals for table 8. you may see certain grammatical errors, that is because of suggestions on google docs, don't worry")
+
+**The teammate rewrote all thirteen 🜸 passages in their own words and took the marks off**, which is what the marker was for.
+Counted in a fresh `read_doc`: **no 🜸 anywhere in either live tab**, and the ♄ left at four in the report tab and three in the
+appendix. The rewrites are theirs -- Table 6's second row is now "E. coli SpCas9 → E. coli eSpCas9 (only guides out the SpCas9
+library)", Table 8's fourth row "Guide-derived baseline + Family A (fitted on human)", "in all rows" for "in every row above" --
+and the Table 3 note sentence was dropped rather than rewritten. Nothing from that pass is outstanding, so the 🜸 inventory is
+gone from `PAPER_EDITS.md`.
+
+**The two unmarked defects.** One is now marked: the 6,232-to-412 sentence carries a ♄ (one `replaceAllText`, one occurrence), and
+it is entry 15 of `PAPER_EDITS.md`. The other is **withdrawn**: the "spliced" reconstruction sentence in the Methodology is one
+sentence with a pending suggestion inside it, which the connector returns inline -- both the inserted words ("can be used to
+reconstruct ") and the words the suggestion would delete ("corresponds uniquely to each possible nucleotide. Using this ",
+" was inferred and reconstructed"). The user said this would happen before it was found. A second claim of section 79 goes with it:
+**Appendix E.4's sentence is not missing its offset** -- the number sits in an `equation` paragraph element, which a text dump
+returns empty, so "shifted by  bp" was an artefact of how the Doc was read and not what the page says. Entry 12's other half, that
+Table 3.3 re-pairs stored rows instead of rebuilding them, stands.
+
+**Table 8 now carries intervals on its first row, and says why only that row has them.** The bootstrap this project owns is on the
+6,216 columns the two published matrices share, and on the human side those columns carry no family A, so the baseline arm is the
+only one of the four that can be resampled: `kingdom_transfer_boot.csv`, 2,000 resamples of the test rows, three seeds' predictions
+averaged, 95% percentile ends. The first row's two cells were replaced by that run's own pairs -- **−0.046 [−0.061, −0.031]** and
+**−0.016 [−0.032, +0.001]** -- rather than keeping the aligned-flank point estimates and attaching our ends to them, which is the
+defect entry 5 reported in reverse. The figures move by 0.003 and 0.006 and the reading does not change; `PROGRESS_REPORT.md` has
+quoted this pair since 16 October. One sentence was added to the caption, marked 🜸: the interval definition, and that the Family A
+rows are single fits and carry none. Two `deleteContentRange`/`insertText` pairs in descending index order, both cells restyled to
+Times New Roman 12, and the fourth row's two numeric cells restyled with them -- they had been left on the document default, Arial
+11, since the row was added.
+
+**Two new marks in Appendix F.3, found while placing the intervals.** The appendix prints "Bootstrap CI (shared-column transfer,
+17,421 human guides, 2,000 resamples): E. coli → Human: −0.048 with CI [−0.062, −0.033] Human → E. coli: −0.056 with CI [−0.073,
+−0.038]". No arm of `kingdom_transfer_boot.csv` is that negative, under either setting, and the human → *E. coli* interval contains
+zero where the appendix has it excluding zero by a wide margin; both committed versions of the file, 16 October and 23 November,
+hold the same four arms, so it is not quoting an older version either (entry 16, pinned in `paper_marks.py`: the file's most
+negative arm, how many arms exclude zero, and that this one's upper end is above zero). The second mark is the provenance row above
+it, "Aligned-flank transfer file (used in Table 8 of report) | -0.0489 | family_a_kingdom_transfer.csv", which was true until this
+session's edit and now names the wrong file for the first row (entry 17). Both are marked, not fixed: they are prose and numbers in
+a teammate's appendix section.
+
+**One stale claim of this project's own, corrected.** `PROGRESS_REPORT.md` said the fork's copy of `kingdom_transfer_boot.csv`
+"holds only the two `human_fitted` rows". Both copies hold all four arms and are byte-identical; the fork's gained the two champion
+rows in 987d661 on 23 November. This is the class of error the 7 December rule was written for -- a claim about where a number
+lives is itself unaudited -- so the place was read before the sentence was rewritten.
+
+**`PAPER_EDITS.md` is 189 lines**: nine ♄ entries (1, 4, 11, 12, 14 and the new 15, 16, 17), the one 🜸, a paragraph on reading
+the Doc through pending suggestions and equation elements, the three Table 8 rows that still carry no interval and the two ways to
+close that, the flank-GC decile to decide, and a Withdrawn table for the two void findings. `paper_marks.py` is at 77 checks.
+
+**The file had been deleted from the working tree** between two reads of it, at 10:54 by something using Finder (`.DS_Store` was
+touched in the same minute; nothing else in `Runjia/` was missing and `git status` showed the one unstaged deletion). It was
+restored from 9b0e5af, md5 `07ebab57ae84038a27eceda819122982`, which is the version this session had already read, and the rewrite
+was applied to that. Said to the user in the same reply, in case the deletion was deliberate.
+
+## 81. The shared repository is checked out beside the fork again, and `PAPER_EDITS.md` drops its Withdrawn table (8 Dec; the user: "keep the new numbers. should we use 95% CI or SD? also, i see that the project folder only has the fork and not the main team repo, it should be the other way round, right? and update paper edits again. no need to keep a withdrawn section")
+
+**Table 8's first row keeps the bootstrapped pair** (section 80): the user confirmed the swap, so entry 17's mark stands as the
+record that Appendix F.3's provenance row now names the wrong file for that row.
+
+**The layout: both, with the fork as the working copy.** Not the other way round. Work is committed to the fork first and mirrored
+afterwards, so the fork is where edits happen and the shared repository is the destination of record; what was missing was the
+clone, and it is back at `/Users/runjia/Claude/Projects/RSI09/RSI-Crispr` (78 MB on disk, 32.9 MB on GitHub, head f75bf03 = the
+mirror of fork da303a4). Deleting it on 7 December (section 75) cost two things that are now restored: the mirror target, and the
+**65 audit checks** that read the teammates' files -- the audit's totals go from 4,293 to **4,358** with the clone present, both
+measured, and the notice section 77 added no longer prints (it now quotes both totals rather than the 64 of 7 December, which the
+Jacky check added in section 78 had already made stale). The 51 MB of untracked data that was unique to the old clone stays where section 75 put
+it, in `archive/from-shared-clone/`; a fresh clone does not carry it. The folder map and the mirror paragraph of the project
+README, and `CODE_MAP.md`'s mirror paragraph, are corrected to match.
+
+**The mirror is five commits behind** -- a693749, 36105fb, 2b02a53, 9b0e5af and c88a6d0 -- and `mirror_to_shared.py` (dry run)
+reports 7 modified, 0 deleted, 0 added, all preconditions holding. Not applied: the user asked about the layout, not for a push to
+the team's repository, so it waits for a word.
+
+**Intervals, not standard deviations, wherever a claim is being made.** Asked which the paper should use. It already answers the
+question itself: the report tab carries **17 bracketed intervals against two places that use ± SD**, so intervals are the house
+style, and the two exceptions are both legitimate -- Table 2's "Mean Spearman's ± SD" column, where the spread across the 25 folds
+is the thing being described, and the crisprHAL 2 sentence, which states the paired claim in words ("across all 15 validation
+folds") and uses the SDs only as texture. The general rule, written down here because it was asked: an SD over folds and an
+interval over resamples answer different questions, and a difference between arms needs the second. On the whole-gene folds the
+fold-to-fold SD (±0.0088 and ±0.0114) is several times the uncertainty of the paired difference between the same two models
+(+0.0140, ahead in 15 of 15 folds; +0.0286 [+0.0239, +0.0331] on their own splits), so quoting SDs beside a real difference makes
+it read as overlapping noise. Table 8 could not use an SD in any case: there are no folds in a transfer scored once on the whole
+target matrix, the only resampling available is over test rows, and ρ's bootstrap distribution is skewed enough that percentile
+ends say more than a symmetric ±. Putting a *paired* interval on Table 2 is not free -- `ablation_main.csv` stores the mean and SD
+only, not the per-fold values -- so that table stays as it is unless the arms are re-run keeping per-fold ρ.
+
+**`PAPER_EDITS.md` is 176 lines.** The Withdrawn table is gone on instruction ("whatever it contains has already been reflected in
+the paper"), and with it the paragraph on reading the Doc through pending suggestions and equation elements, which was guidance for
+this side rather than outstanding work; it is in memory instead. Entry 12 now carries the one line that mattered from it -- the
+offset is in an equation element, so only the description of the control is wrong. What is left is nine ♄ entries, one 🜸, the
+three Table 8 rows that carry no interval, and the flank-GC decile to decide.
+
+## 82. The Table 8 caption note was deleted, not rewritten, and Table 5's new caption mislabels two of its cells (8 Dec; the user: "mirror it and push. i find no 🜸 in the docs, i think it had already been rephrased")
+
+**No 🜸 is left in either tab, but not because the sentence was rephrased.** A block diff against the dump taken after section 80's
+edit shows the Table 8 caption note **removed** -- the caption is back to its original words -- and one addition elsewhere: Table 5's
+caption now ends "(95% confidence intervals reported)". So the interval statement moved to a different table in the authors' own
+words rather than being rewritten in place, and what the deleted sentence said about Table 8 is outstanding again.
+
+**Table 8's caption now states nothing about its intervals**, while its first row carries them and its other three do not.
+`PAPER_EDITS.md` records what the caption needs and the trap in the obvious shortcut: Table 5's parenthetical cannot be copied
+across, because in Table 8 it would claim three rows have an interval they do not have.
+
+**Entry 18, and the tenth mark: Table 5's caption against its own purine and amino rows.** Those two cells read "0 [−0.0006,
++0.0002)" and "0 [−0.0006, +0.0006)", and the brackets are not confidence intervals -- they are the span of each family's
+**fourteen** window estimates, smallest to largest, which is why they are an order of magnitude narrower than the intervals two
+rows above them. Each of the 28 arms does have its own 95% interval and **every one contains zero**; the widest single arm is
+purine at 400 nt, −0.0006 [−0.0017, +0.0004] (`flank_scale_summary.csv`, partition arms, three seeds, pinned as entry 18 in
+`paper_marks.py`: the arm count per family, both ends of both spans, that no arm's interval excludes zero, and the widest arm).
+The cells said "all arms −0.0006 to +0.0002" until they were put into brackets on 7 December, so it is the bracket shape together
+with the new caption that makes them read as intervals -- an edit from this side and an edit from theirs, each defensible alone.
+The mark went immediately before the parenthetical rather than before "Table 5", so it covers the words that are wrong.
+
+**The skip notice quotes the skipped count, measured rather than carried.** Section 81 predicted 4,357 checks with the clone
+present; the run gave **4,358**, so 65 checks are restored and not 64. The notice in `verify_numbers.py` had said "64 checks ...
+against a total of 4,351", true when it was written on 7 December and stale as soon as section 78 added a check inside the guarded
+Jacky block. It now gives the difference and the date it was measured, and *not* the two totals: the absolute figures move with
+every check the project adds, which is how the first version went stale -- entry 18's eleven checks, added in this same session,
+took the clone-present total from 4,358 to **4,369**, where the 65 is unchanged. Section 81 is corrected in place. A predicted
+count is not an audited one, and a number that only stays true until the next commit should not be written down at all: the rule
+of [[audit-the-number-in-the-same-edit]], applied twice to numbers about the audit itself.
+
+**4,369 checks, 0 mismatches** on the tree this section describes.
+
+**Mirrored to the shared repository and pushed**, on the user's instruction, carrying the five fork commits a693749 to c88a6d0
+plus this one across as a single mirror commit; `mirror_to_shared.py` checks every file against the fork's blobs before it writes
+and reports what it changed.
+
+## 83. One figure module, six figures the paper can use, and a keep-test re-run that found nothing to delete (9 Dec; the user: "collate the figures in the repo to not repeat, also some of them still use the old name ... only generate figures corresponding to tables in the paper that would be illustrated better by a figure than a table; and also make figures for data that should be in the paper but are not yet reported ... should `/rederived` be merged ... is `interp_hal_cache` necessary ... are they all necessary? merge/ sort them for understandability ... delete unnecessary code blocks")
+
+**The old name was in the images, not in the code.** `grep -i slicer` finds nothing in the fork outside `PROGRESS_REPORT.md` and this log, and the result files were renamed on 1 December (§ the rename section) -- but twelve of the sixteen stored figures were rendered before that date, so *SLICER* was drawn into the pixels and no text search could see it (the PDFs embed subset fonts; even inflating their streams returns no literal strings). It took opening `p_fig7_cost.png` to find "SLICER default", "SLICER tuned" and "SLICER's trees" in its legends. Every figure that ships now was redrawn today from the current files.
+
+**Two figure modules became one.** `figures.py` drew seven ACS-format figures (three of them schematics drawn from constants) and <!-- docrefs:ignore:begin -->`sgrna/paper/figures_paper.py`<!-- docrefs:ignore:end --> drew nine from stored files; four of the seven duplicated four of the nine, and `p_fig_retention` duplicated panel a of `p_fig1_reach`, which already carries the retained share on its right-hand axis. What ships is `sgrna/paper/figures.py` with three groups -- `PAPER` (drawn by default), `EXTRA` (drawn only on request) and `DOCS` -- and the seven retired ACS functions are kept whole in `archive/figures_acs.py`, outside the package so neither `import_check` nor `code_map` scans them. `results/figures/` went from 16 stems and 4.6 MB to 7 and 2.2 MB.
+
+**Which figures, and why each one earns its place.** The test applied was the user's: a figure only if it replaces a table that reads worse as a table, or if it shows something the paper states without evidence.
+
+| figure | what it is for |
+|---|---|
+| `fig1_reach` | **replaces Table 4** (eight offsets from 1 bp to 1 Mb -- a decay curve printed as eight rows) and gives Table 5's "within 0.01 of the maximum across 150-500 nt" sentence the sweep it rests on; the table reports only the best window |
+| `fig2_signal` | the step at the AT-rich end. The paper states -3.154 and "about 3.16 units below the remaining guides" in prose and **no table or figure carries it** |
+| `fig3_accuracy_cost` | **new.** Tables 10 and 11 make one claim between them -- as good or better, far cheaper -- that neither shows: ρ on the 15 whole-gene folds against ms per guide at the batch of 100 the paper reports, and size on disk |
+| `fig4_labels` | **new, and in the paper nowhere.** ρ against training rows for the tuned model, the frozen baseline and crisprHAL 2 on the same five sizes and folds |
+| `fig5_ceiling` | the screen's own replicate agreement against what the models reach. **This is a claim the paper does not make**; it is drawn because the data should be reported, and flagged here because adding it is the authors' decision |
+| `figA1_composition` | appendix: which composition carries the signal, and how finely the flank has to be described -- the evidence behind Table 5's purine and amino rows |
+
+`extra_transfer`, `extra_rule`, `extra_width` and `extra_cost` stay in the module and are **not drawn**: they illustrate findings of `PROGRESS_REPORT.md` that the current paper does not report. The pipeline flowchart stays as `DOCS` because `CODE_MAP.md` embeds it; its file is now `figures/pipeline.png` rather than `fig7_pipeline.png`.
+
+**The two new figures compute their own claims.** `fig4_labels` interpolates the crossing rather than quoting it, and lands on **about 9,100 guides, 3.0× fewer labels** -- the figure `PROGRESS_REPORT.md` describes in words, drawn from `data_efficiency.csv` (the tuned and frozen arms) and `sample_complexity.csv` (crisprHAL 2 at seed 41 on the same folds), which is the pairing `verify_numbers` already audits. `fig3_accuracy_cost` counts the folds it claims instead of asserting them: **19× cheaper per guide and ahead on 15 of the 15 folds**, both computed at draw time.
+
+**`rederived/` stays, and could not be merged if we wanted to.** All twelve of its files have the **same name** as the file they check -- `selector_control.csv`, `portability_364.csv`, `grouped_retention.csv` and nine more -- so merging them into `results/` would overwrite the authoritative copies, which is the opposite of what a re-derivation is for. `CODE_MAP.md` already lists the folder as a deliberate keep; the generated index now says the collision is the reason.
+
+**`interp_hal_cache/` is necessary, and is not a cache.** Thirteen CSVs are read by `hal_readout`, `vs_crisprhal_interpret` and `check_design`, and `verify_numbers` recomputes a number from one of them. The twenty-two `.npz` are read back too (`vs_crisprhal_interpret` loads them at three places to compare the models' attributions), and the `hal_*` half can only be remade inside the TensorFlow environment. The generated index used to call the whole folder "the interpretability caches made in the TensorFlow environment", which was wrong twice over; it now names the two halves and says which module reads them back, and the 35 files have their own group instead of sitting in "not placed in a section", which falls from 66 files to 38.
+
+**The 397 result files are not unsorted, and foldering them would cost more than it returns.** `results/INDEX.md` is generated from the code and the report: every file is grouped by the finding it supports, with its role (*audited*, *cited*, *receipt*, *figure*, *document*) and the module that writes it, and the audit fails if a tracked file is missing from it -- 461 files in 23 groups. Moving them into subfolders on disk would break **982 call sites** naming **408 distinct files**, or need a path object that resolves bare names to subfolders, which trades a tidy folder for a surprising one. What was done instead: the stale figure rows were dropped, the readings got their own group, and the layout note at the top of the index now describes all three subfolders accurately.
+
+**Nothing failed the keep test.** `CODE_MAP.md` records a four-rule test from the sweep of 22 November (a module or file stays if a document names it, the audit reads it, a staying module uses it, or a teammate's catalogue cites it). Re-running it mechanically over the current **124 modules**, including the teammates' `EXPERIMENT_CATALOG.md` now that the shared clone is back: **none fails all four**. `import_check`'s static scan agrees -- 0 names bound nowhere, 0 calls that do not fit, 0 definitions twice, 0 undocumented flags -- so there was no dead code to delete or archive beyond the retired figure set. All seven Colab scripts are already in `colab/`; the one loose script at the fork root is the teammates' baseline, kept as provenance and listed in the keep table.
+
+**Two audit checks had to change with the figures.** `single-column figure is within 3.33 in` pinned `man.width_in.min()` to 3.33, which only held because the retired ACS set contained one single-column figure; the paper set is all double-column, so the line now checks the rule ACS actually states -- every width is either at most 3.33 in or between 4.167 and 7.0 in. And `doc_refs` found the one sentence of this log that names the module that is gone: the record of what was run on 29 November is true and is not rewritten, so the command is wrapped in the `docrefs:ignore` markers the checker provides for exactly this, with a parenthesis saying where the module went.
+
+## 84. The workflow figure taken out, the figures whose point the paper does not carry archived, and the search for dead-end code (9 Dec; the user: "if code was used to prove a point that doesn't show up in the paper, archive it. you can also take out the figure that illustrates the workflow as i've already drawn one (pasted at the end of the appendices)")
+
+**The workflow figure is gone.** `fig_pipeline` and its two files are deleted: the authors have drawn the workflow themselves and pasted it at the end of the paper's appendices, so a second drawing of the same thing is one more thing to keep in step. `CODE_MAP.md` no longer embeds it either -- the ASCII flow chart directly above the sentence that embedded it already says the same thing in the same file, which is why the sentence could simply go.
+
+**One archive module, and the archive now runs.** `archive/figures_acs.py` is `archive/figures_retired.py`, and it holds the four figures whose point the paper carries as a table or not at all -- `fig_transfer`, `fig_rule`, `fig_width`, `fig_cost` -- beside the seven ACS figures and `fig_pipeline`. What ships draws six figures and holds nothing it does not draw: 481 lines against 595 in the archive, and `results/figures/` is 12 files and 1.9 MB.
+
+Moving them found a defect in yesterday's work: **the archive could not have run.** It was placed outside the package with its relative imports intact (`from ..common import OUT`, `from .figures import ...`), so its own header -- "to run it again, copy it back into `sgrna/paper/`" -- was describing a file that would have raised `ImportError` the moment anyone tried. The imports are absolute now, the module has its own `--fig` entry point, and it was *run* to prove it: `archive/figures_retired.py --fig transfer,pipeline` drew both at 7.00 x 3.00 in and 7.00 x 2.50 in, and the four files were then deleted, which is itself the reason the header now says these are not drawn by default (they would add untracked files to a folder the audit counts). `PURPLE` moved into the palette block on the way: it had been defined under the "Figure 7: cost" banner because only that figure used it, and two figures that stay use it.
+
+**No module proves a point the documents do not carry.** The four-rule keep test was re-run with the bar the user set -- not "does any document mention it" but "does the point show up" -- by looking for modules that no document except `EXTENSION_LOG.md` and the generated `CODE_MAP.md` names, whose results no claim cites and the audit does not read. **Nine of the 124 come up, and every one of the nine is imported or launched by a module that stays:**
+
+| module | what uses it |
+|---|---|
+| `build/base_fast` | 13 modules, `design/check_design` and `cost/cost_repeats` among them -- it is the fast baseline builder |
+| `design/design_guide`, `design/family_a_table`, `design/check_family_a_table` | each other, `design/train_model`, `design/design_benchmark`, `paper/paper_numbers_D`, `common` -- this is the released design tool, which proves no point because it is a product |
+| `features/dnashape`, `features/shape_build` | `cohorts/shape_ablate`, `features/geom`, `paper/hooks`, `paper/report_checks_R8`, `common` |
+| `compare/gene_grouped3` | `paper/paper_numbers_D` (the three-seed head-to-head it assembles is audited as `[D32]`), `tuning/tune_cheap` |
+| `controls/genome_build` | `paper/paper_numbers_D`, `paper/reproduce` |
+| `tuning/mlp_worker` | `tuning/mix_ecoli`, which launches it as the MLP arm of the blend |
+
+So there is no orphaned experiment code to archive, and the only code that was proving a point nothing reads was the four undrawn figures, now archived.
+
+**What the paper bar cannot reach, and why it is recorded instead of acted on.** Going further -- archiving the modules behind *findings* the paper leaves out -- is not a tidy-up but a cut in the chain the audit enforces. `PROGRESS_REPORT.md` is the source the paper is written from, it names the module behind each finding, and `doc_refs` fails if a name it uses no longer exists; the audit then recomputes those findings' numbers from the result files those modules write. Moving such a module would either break the pointer check or require wrapping the report's own sentences in `docrefs:ignore`, which is the checker turned off rather than satisfied. The boundary belongs in the documents: `CODE_MAP.md`'s by-section table already shows what each part of the report costs in code, and which parts the paper carries is a judgement the authors hold, not one this side should infer.
+
+**Two pinned figure widths became rules.** Yesterday's single-column check and today's `widest figure within the 7.0 in double-column limit` both pinned a width that only held while the retired set existed (its pipeline schematic was drawn to the full 7.0 in; the widest that ships is 6.44 in). The limit is what matters and the line below it already checks the limit, so the pin is gone rather than re-pinned to a number the next figure would move again. The audit stands at **4,368 checks, 0 mismatches**, and `doc_refs` at 0 stale references over the fork's documents and docstrings.
+
+**Also corrected:** two places said the teammates' clone being absent skips **64** checks where the measured figure, quoted by the audit's own notice since 8 December, is **65** -- a comment inside `verify_numbers.py` and the project README's mirror paragraph.

@@ -2,7 +2,7 @@
 
 FACER (Flank-Aware Cost-Efficient Ranker) picks the SpCas9 guide that cuts best at a chosen site in a bacterial genome. Give it a genome and a cut site; it returns the guide it predicts will cut best there.
 
-It is a small gradient-boosted model (XGBoost) that reads the guide and the 1,000 nt of DNA on either side of its target. That flank is what the project found: it adds **+0.161** Spearman ρ over the 20-mer alone in *E. coli* (0.547 to 0.707), and the tuned model reaches **ρ 0.7314** with whole genes held out (0.7215 on 1,204 genes no setting was chosen on). On crisprHAL 2's own published splits it leads crisprHAL 2, the published state of the art, by +0.0226 ρ on SpCas9 and +0.0286 on eSpCas9. The evidence is in [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md).
+It is a small gradient-boosted model (XGBoost) that reads the guide and the 1,000 nt of DNA on either side of its target. That flank is what the project found: it adds **+0.161** Spearman ρ over the 20-mer alone in *E. coli* (0.547 to 0.707), and the tuned model reaches **ρ 0.7215** on 1,204 genes no setting was chosen on — the figure we quote, because it holds out whole genes *and* was never seen by a search (the same model reads 0.7314 in gene-grouped cross-validation, where its settings were chosen). On crisprHAL 2's own published splits it leads crisprHAL 2, the published state of the art, by +0.0226 ρ on SpCas9 and +0.0286 on eSpCas9. The evidence is in [`Runjia/PROGRESS_REPORT.md`](Runjia/PROGRESS_REPORT.md).
 
 ## Quick start
 
@@ -44,12 +44,12 @@ PYTHONPATH=. python -m sgrna.design.design_guide --genome genome.fasta --cut-sit
 ```
 note: no NGG guide cuts exactly at 1234567; widened the window to 2 bp, the smallest that has one (use --exact to refuse)
 gnl|ECOLI|COLI-K12  cut between 1234567 and 1234568   (4,639,675 bp, circular)
-best guide (FACER tuned):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
+best guide (FACER):  5'-GGCAAAGGCATCGGCGTGAT-3'   PAM CGG   strand -
   protospacer 1234567-1234586; cuts after 1234569 (+2 bp from the requested site); predicted score -2.52; NGG copies of the 20-mer: 1; sites sharing the seed: 1
   for scale: in the E. coli screen the median measured score is +0.3 and the top tenth starts at +3.6
 ```
 
-If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model default` (the 0.7 MB model instead of the 10 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
+If you see this, the install is complete. The tool lists every NGG guide on either strand whose cut lies within `--window` bp of the site (default 0, widened one bp at a time up to 200 until one is found), scores each from its 20-mer and flanks, and prints the best. Guides whose 20-mer has NGG sites elsewhere in the genome are set aside. Useful flags: `--window BP`, `--exact` (do not widen), `--top N` (rows of the candidate table), `--out FILE` (write the ranked candidates to a CSV), `--model light` (the 0.35 MB model instead of the 5 MB tuned one), `--contig NAME` (which record of a multi-record FASTA); `--help` lists the rest.
 
 **6. (Optional) write the flank features for any genome.** The 348 flank columns ("family A") for every NGG guide, one row per guide:
 
@@ -77,7 +77,7 @@ The score is FACER's prediction of the *E. coli* screen's cutting score (higher 
 ```
 Runjia/
 ├── sgrna/        the pipeline, by function: build, features, harness, tuning, cohorts, controls, interpret, compare, cost, design, paper
-├── models/       the two shipped models (facer_tuned, facer_default) and the lookup tables they need
+├── models/       the two shipped models (facer, facer_default) and the lookup tables they need
 ├── results/      every tracked result file, in one flat folder
 ├── colab/        the GPU runs that had to happen on Colab
 └── run_ext.sh, run_audit.sh      run any module with the environment it needs; the audit

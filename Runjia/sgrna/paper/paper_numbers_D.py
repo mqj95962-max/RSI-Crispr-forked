@@ -10,9 +10,9 @@ Run:
 
 Flags: none.
 Provides:
-    run(chk)   one `chk(label, computed, claimed, decimals)` call per number of the second pass, labelled [D<n>] by the section of the paper it belongs to (D11 is the transfer comparison with crisprHAL 2, D15 the repeated timings, D17 and D19 BoostMEC)
+    run(chk)   one `chk(label, computed, claimed, decimals)` call per number of the second pass, labelled [D<n>] by the section of the paper it belongs to (D11 is the transfer comparison with crisprHAL 2, D15 the repeated timings, D17 and D19 BoostMEC, D29 crisprHAL 2's matched search, D30 the eSpCas9 retune, D31 the matched baseline search)
 
-Reads:   `results/` files by name inside each check (`transfer_vs_crisprhal_kingdom.csv`, `boostmec_*.csv`, `cost_repeats_*.csv`, `eukaryote_transfer.csv`, the nuclease and kingdom comparisons, the cohort counts, ...).
+Reads:   `results/` files by name inside each check (`transfer_vs_crisprhal_kingdom.csv`, `boostmec_*.csv`, `cost_repeats_*.csv`, `eukaryote_transfer.csv`, the nuclease and kingdom comparisons, the cohort counts, `tune_esp_confirm.csv` and `vs_crisprhal_espcas9_retuned.csv` for [D30], `tune_base_confirm.csv` with `tune_confirm.csv` for [D31], ...).
 Writes:  nothing.
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ import json
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+from scipy.stats import t as student_t
 
 from .. import config
 from ..common import OUT
@@ -78,17 +79,34 @@ def run(chk):
     chk(P + "[D4]   its sd over folds", float(gg.std(ddof=1)), 0.010, 3)
     chk(P + "[D4]   folds in which it is positive", float((gg > 0).sum()), 15, 0)
     fs = pd.read_csv(OUT / "flank_scale_summary.csv").set_index("arm")
-    for W in (250, 5000):
-        chk(P + f"[D5] gain from two GC columns at W = {W} nt", float(fs.loc[f"gc W={W}", "gain"]), {250: 0.105, 5000: 0.042}[W], 3)
-    chk(P + "[D5] the best window of the first single-window GC sweep (nine windows) is 250 nt (1 = yes)", float(fs[fs.index.str.startswith("gc W=")].gain.idxmax() == "gc W=250"), 1, 0)
+    for W, claimed in ((200, 0.1062), (250, 0.1057), (5000, 0.0423)):
+        chk(P + f"[D5] gain from two GC columns at W = {W} nt (three seeds, 15 folds)", float(fs.loc[f"gc W={W}", "gain"]), claimed, 4)
+    for W, lo, hi in ((200, 0.1008, 0.1115), (250, 0.1005, 0.1109), (5000, 0.0365, 0.0481)):
+        chk(P + f"[D5]   its interval at W = {W} nt, lower end", float(fs.loc[f"gc W={W}", "gain_lo"]), lo, 4)
+        chk(P + f"[D5]   upper end", float(fs.loc[f"gc W={W}", "gain_hi"]), hi, 4)
+    _gcw = fs[fs.index.str.startswith("gc W=")]
+    chk(P + "[D5] windows of the single-window GC sweep", float(len(_gcw)), 14, 0)
+    chk(P + "[D5]   seeds behind every one of them", float(_gcw.seeds.min()), 3, 0)
+    chk(P + "[D5]   the best of the 14 is 200 nt (1 = yes)", float(_gcw.gain.idxmax() == "gc W=200"), 1, 0)
+    chk(P + "[D5]   windows within 0.01 of it (150 to 500 nt)", float((_gcw.gain > _gcw.gain.max() - 0.01).sum()), 6, 0)
+    chk(P + "[D5]   share of the whole 348-column family the two columns at 200 nt recover, %",
+        100 * float(_gcw.loc["gc W=200", "gain"]) / float(fs.loc["family A shifted 0", "gain"]), 66, 0)
+    chk(P + "[D5]   they are exactly 150, 200, 250, 300, 400 and 500 nt (1 = yes)",
+        float(sorted(int(a.split("=")[1]) for a in _gcw.index[_gcw.gain > _gcw.gain.max() - 0.01]) == [150, 200, 250, 300, 400, 500]), 1, 0)
     for k, claimed in (("gc", 0.113), ("gcpur", 0.113), ("base4", 0.108)):
         chk(P + f"[D5] gain from the {k} composition of the four windows", float(fs.loc[f"{k} at 50/250/500/1000", "gain"]), claimed, 3)
     sh = fs[fs.index.str.startswith("family A shifted")]
     full = float(sh.loc["family A shifted 0", "gain"])
-    for s_, claimed in ((100, 68), (300, 57), (1000, 32), (3000, 6)):
-        chk(P + f"[D6] gain retained when family A is read from {s_:,} bp away, % of the aligned gain", 100 * float(sh.loc[f"family A shifted {s_}", "gain"]) / full, claimed, 0)
-    for s_, claimed in ((10000, -0.0001), (100000, -0.0001), (1000000, -0.0008)):
+    for s_, claimed, _lo6, _hi6 in ((100, 68, 0.1034, 0.1146), (300, 57, 0.0855, 0.0975), (1000, 31, 0.0448, 0.0555), (3000, 6, 0.0049, 0.0132)):
+        chk(P + f"[D6] gain retained when family A is read from {s_:,} bp away, % of the aligned gain (three seeds since 7 December)",
+            100 * float(sh.loc[f"family A shifted {s_}", "gain"]) / full, claimed, 0)
+        chk(P + f"[D6]   its interval at {s_:,} bp, lower end", float(sh.loc[f"family A shifted {s_}", "gain_lo"]), _lo6, 4)
+        chk(P + f"[D6]   upper end", float(sh.loc[f"family A shifted {s_}", "gain_hi"]), _hi6, 4)
+    for s_, claimed in ((10000, -0.0001), (100000, 0.0001), (1000000, -0.0005)):
         chk(P + f"[D6] gain in rho when family A is read from {s_:,} bp away (none left)", float(sh.loc[f"family A shifted {s_}", "gain"]), claimed, 4)
+        chk(P + f"[D6]   its interval contains zero at {s_:,} bp (1 = yes)",
+            float(float(sh.loc[f"family A shifted {s_}", "gain_lo"]) <= 0 <= float(sh.loc[f"family A shifted {s_}", "gain_hi"])), 1, 0)
+    chk(P + "[D6] seeds behind every arm of the displacement ladder", float(sh.seeds.min()), 3, 0)
     rt = pd.read_csv(OUT / "flank_reach_retention.csv")                  # the retention ladder, one step per decade, flank cut from the genome at the offset (three seeds, 15 folds)
     rw, rn = rt[rt.method == "window"].set_index("offset_bp"), rt[rt.method == "nearest guide"].set_index("offset_bp")
     for off, claimed in ((1, 88), (10, 80), (100, 66), (1000, 31)):
@@ -163,14 +181,14 @@ def run(chk):
     tn = pd.read_csv(OUT / "transfer_vs_crisprhal_nuclease.csv")
     ab = tn[tn.subset.str.startswith("guides absent")].set_index("model")
     chk(P + "[D11] eSpCas9 guides absent from the SpCas9 screen", float(ab.n.iloc[0]), 25922, 0)
-    chk(P + "[D11]   FACER default, trained on the 26,830 SpCas9 training guides: rho", float(ab.loc["facer_default", "rho"]), 0.659, 3)
+    chk(P + "[D11]   the frozen baseline, trained on the 26,830 SpCas9 training guides: rho", float(ab.loc["facer_frozen", "rho"]), 0.659, 3)
     chk(P + "[D11]   FACER tuned", float(ab.loc["facer_tuned", "rho"]), 0.678, 3)
-    chk(P + "[D11]   crisprHAL 2 released WT weights", float(ab.loc["facer_default", "crisprhal"]), 0.633, 3)
-    chk(P + "[D11]   lead of the default model", float(ab.loc["facer_default", "diff"]), 0.025, 3)
-    chk(P + "[D11]   its lower end", float(ab.loc["facer_default", "lo"]), 0.021, 3)
-    chk(P + "[D11]   its upper end", float(ab.loc["facer_default", "hi"]), 0.030, 3)
+    chk(P + "[D11]   crisprHAL 2 released WT weights", float(ab.loc["facer_frozen", "crisprhal"]), 0.633, 3)
+    chk(P + "[D11]   lead of the frozen baseline", float(ab.loc["facer_frozen", "diff"]), 0.025, 3)
+    chk(P + "[D11]   its lower end", float(ab.loc["facer_frozen", "lo"]), 0.021, 3)
+    chk(P + "[D11]   its upper end", float(ab.loc["facer_frozen", "hi"]), 0.030, 3)
     chk(P + "[D11]   lead of the tuned model", float(ab.loc["facer_tuned", "diff"]), 0.044, 3)
-    chk(P + "[D11]   flank features' share of the default model's rho", float(ab.loc["facer_default", "rho"] - ab.loc["facer_base_only", "rho"]), 0.110, 3)
+    chk(P + "[D11]   flank features' share of the frozen baseline's rho", float(ab.loc["facer_frozen", "rho"] - ab.loc["facer_base_only", "rho"]), 0.110, 3)
     kg = pd.read_csv(OUT / "transfer_vs_crisprhal_kingdom.csv")
     chk(P + "[D11] E. coli to eukaryotes, FACER 20-mer features: median rho", float(kg.facer_base.median()), -0.041, 3)
     chk(P + "[D11]   datasets with a positive rho", float((kg.facer_base > 0).sum()), 2, 0)
@@ -363,8 +381,48 @@ def run(chk):
     for _k, _txt in (("guides checked", "600"), ("guides on the minus strand", "294"), ("protospacer read from the genome equals the index", "600"), ("PAM equals the index", "600"),
                      ("upstream flank equals the index", "600"), ("downstream flank equals the index", "600"), ("columns compared", "6,517"),
                      ("missing-value pattern equal", "1"), ("maximum absolute difference in a column", "0"), ("maximum absolute difference in the prediction", "0"),
-                     ("guides listed at distance 0 by their own cut site", "600")):
+                     ("guides listed at distance 0 by their own cut site", "600"),
+                     ("Spearman rho of the prediction against the measured score (these guides were in training)", "0.892")):
         claim(f"[D20] design check: {_k}", _dc[_k], _txt)
+    # the restricted featuriser: each shipped model builds only its own columns, and must get the same numbers
+    for _w, _n, _dead in (("facer_default", "300", "20"), ("facer", "450", "0")):
+        claim(f"[D20] restricted featuriser, {_w}: columns kept of 6,517", _dc[f"{_w}: columns kept of 6,517"], _n)
+        claim(f"[D20]   {_w}: of those, columns no tree splits on", _dc[f"{_w}: of those, columns no tree splits on"], _dead)
+        for _k in ("largest difference, restricted build from a context table", "largest difference, restricted build from genome coordinates",
+                   "largest difference between the three routes to a score",
+                   "largest change in a score from random values in the unsplit columns"):
+            claim(f"[D20]   {_w}: {_k}", _dc[f"{_w}: {_k}"], "0")
+    _ed = pd.read_csv(OUT / "e2e_facer_design.csv").set_index(["model", "width_nt"])
+    claim("[D20] restricted featuriser: routes agree at every width", float(_ed.identical.all()), "1")
+    # the restricted cost is the stable quantity; the full path's 1 Mb cost swings with memory pressure (it allocates 2.8 GB
+    # against 0.14 GB), so the ratio is audited as a floor rather than pinned to a value.
+    for _w, _t, _floors in (("facer_default", ("0.0130", "0.0048", "0.0069"), (2.0, 4.5, 8.0)),
+                            ("facer", ("0.0351", "0.0221", "0.0247"), (1.2, 1.7, 1.8))):
+        for _width, _txt, _fl in zip((1_000, 100_000, 1_000_000), _t, _floors):
+            claim(f"[D20] {_w}: design-path ms per guide at {_width:,} nt, own columns only", _ed.loc[(_w, _width), "restricted_ms_per_guide"], _txt)
+            claim(f"[D20]   speed-up over the full block at {_width:,} nt is above {_fl}", float(_ed.loc[(_w, _width), "speedup"] > _fl), "1")
+    claim("[D20] the published model's 100 kb speed-up stays under two: 4,000 trees of depth 5 split on every column the selector kept",
+          float(_ed.loc[("facer", 100_000), "speedup"] < 2.0), "1")
+    for _w, _txt in (("facer_default", "0.0232"), ("facer", "0.0411")):          # the full-block cost the documents quote next to the restricted one
+        claim(f"[D20] {_w}: the full 6,517-column block at 100,000 nt, ms per guide", _ed.loc[(_w, 100_000), "full_ms_per_guide"], _txt)
+    _hal10k = float(pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").loc[10_000, "ms_per_guide"])
+    # the documents round these to two significant figures (about 250x, 55x), because the restricted cost moves by a percent or two
+    # between runs; the pins below tie the figure to the stored file and the bands are what the prose actually claims.
+    for _w, _txt, _lo, _hi in (("facer_default", "252", 200.0, 300.0), ("facer", "55", 50.0, 60.0)):
+        _ratio = _hal10k / float(_ed.loc[(_w, 100_000), "restricted_ms_per_guide"])
+        claim(f"[D20] {_w} over crisprHAL 2 at 100 kb, own columns only", _ratio, _txt)
+        claim(f"[D20]   and that ratio is between {_lo:.0f} and {_hi:.0f}", float(_lo < _ratio < _hi), "1")
+    _pt = pd.read_csv(OUT / "e2e_facer_design_parts.csv").set_index(["model", "part"]).share_of_total
+    for _w, _mod, _base in (("facer_default", "0.0655", "0.6558"), ("facer", "0.4434", "0.3741")):
+        claim(f"[D20] {_w}: share of the full design path spent predicting", _pt[(_w, "model prediction")], _mod)
+        claim(f"[D20] {_w}: share spent on the base featuriser", _pt[(_w, "base featuriser, 6,169 columns")], _base)
+    # these shares move two to three points between runs, so the documents state them as bands and the bands are audited too
+    claim("[D20] facer_default: the prediction is under a fourteenth of the design path", float(_pt[("facer_default", "model prediction")] < 0.07), "1")
+    claim("[D20] facer_default: the base featuriser is about two thirds of it", float(0.62 < _pt[("facer_default", "base featuriser, 6,169 columns")] < 0.72), "1")
+    claim("[D20] facer: the trees are over two fifths of it", float(_pt[("facer", "model prediction")] > 0.40), "1")
+    _n1m = float(_ed.loc[("facer_default", 1_000_000), "n_guides"])
+    claim("[D20] 1 Mb feature matrix, all 6,517 columns, GB", _n1m * 6517 * 4 / 1e9, "2.95")
+    claim("[D20] 1 Mb feature matrix, the default model's own 300 columns, GB", _n1m * 300 * 4 / 1e9, "0.14")
     _db = pd.read_csv(OUT / "design_benchmark.csv").set_index(["window_bp", "model"])
     for _w, _t in ((250, ("3,044", "5.07", "0.771", "0.760", "0.782", "0.487", "0.209", "0.764")), (500, ("4,150", "6.35", "0.778", "0.768", "0.788", "0.436", "0.176", "0.771")),
                    (1000, ("3,396", "9.33", "0.784", "0.773", "0.795", "0.355", "0.130", "0.780"))):
@@ -376,7 +434,7 @@ def run(chk):
         claim(f"[D20]     upper end", _r.pick_percentile_hi, _t[4])
         claim(f"[D20]   share of windows where the pick is the best guide", _r.pick_is_best, _t[5])
         claim(f"[D20]   the same by chance", _r.chance_is_best, _t[6])
-        claim(f"[D20]   percentile of the default model's pick", _db.loc[(_w, "default")].pick_percentile, _t[7])
+        claim(f"[D20]   percentile of the frozen baseline's pick", _db.loc[(_w, "frozen")].pick_percentile, _t[7])
     # the family A table for any genome (sgrna/design/family_a_table.py): rebuilt from coordinates, whole genomes, a second genome, linear mode
     _ft = pd.read_csv(OUT / "family_a_table_check.csv").set_index("item").value
     for _k, _txt in (("A: curated guides given as coordinates", "33,567"), ("A: protospacer equals the stored one", "33,567"), ("A: PAM equals the stored one", "33,567"),
@@ -417,19 +475,25 @@ def run(chk):
     claim("[D21] family A table: cells compared in A (33,567 guides x 348 columns)", _ft["A: curated guides given as coordinates"] * _ft["A: columns compared"], "11,681,316")
     # family A in every organism it was built for (sgrna/compare/family_a_by_organism.py, from the stored results)
     _fo = pd.read_csv(OUT / "family_a_by_organism.csv")
-    for _i, (_g, _n, _b, _a, _d, _m) in enumerate((("33,567", "15", "0.546", "0.707", "0.161", None), ("59,489", "15", "0.685", "0.789", "0.104", "0.093"),
-                                                   ("25,210", "15", "0.705", "0.763", "0.059", "0.025"), ("16,490", "15", "0.306", "0.329", "0.023", "0.011"),
-                                                   ("25,210", "3", "0.626", "0.698", "0.072", "0.069"), ("33,567", "3", "0.479", "0.628", "0.149", "0.147"))):
+    for _i, (_g, _n, _b, _a, _d, _lo, _hi, _p, _m) in enumerate((
+            ("33,567", "15", "0.546", "0.707", "0.161", "0.156", "0.167", "15", "0.142"),
+            ("59,489", "15", "0.685", "0.789", "0.104", "0.100", "0.108", "15", "0.093"),
+            ("25,210", "15", "0.705", "0.763", "0.059", "0.046", "0.071", "15", "0.025"),
+            ("16,490", "15", "0.306", "0.329", "0.023", "0.019", "0.027", "15", "0.011"),
+            ("16,490", "15", "0.299", "0.317", "0.018", "0.011", "0.025", "14", "-0.005"),
+            ("25,210", "3", "0.626", "0.698", "0.072", "0.066", "0.078", "3", "0.069"),
+            ("33,567", "3", "0.479", "0.628", "0.149", "0.145", "0.153", "3", "0.147"))):
         _r = _fo.iloc[_i]
-        _lab = f"[D22] family A by organism, row {_i + 1} ({_r.screen})"
+        _lab = f"[D22] family A by organism, row {_i + 1} ({_r.screen}, {_r.protocol})"
         claim(f"{_lab}: guides", _r.guides, _g)
         claim(f"{_lab}: folds or seeds", _r.n, _n)
         claim(f"{_lab}: rho of the base columns", _r.base_rho, _b)
         claim(f"{_lab}: rho with family A", _r.with_family_A_rho, _a)
         claim(f"{_lab}: gain", _r.gain, _d)
-        claim(f"{_lab}: folds or seeds where the gain is positive", _r.n_positive, _n)
-        if _m:
-            claim(f"{_lab}: smallest gain over the folds or seeds", _r.gain_min, _m)
+        claim(f"{_lab}:   lower end of the 95% interval over those folds or seeds", _r.gain_lo, _lo)
+        claim(f"{_lab}:   upper end", _r.gain_hi, _hi)
+        claim(f"{_lab}: folds or seeds where the gain is positive", _r.n_positive, _p)
+        claim(f"{_lab}: smallest gain over the folds or seeds", _r.gain_min, _m)
     # the T4 (colab/cost_gpu.py)
     gp = pd.read_csv(OUT / "cost_gpu.csv")
     gs = gp[gp.unit == "ms/guide"]
@@ -583,16 +647,25 @@ def run(chk):
     claim("[D22]   the tuned model's lead then", gg.loc[("FACER tuned", "crisprHAL 2 (batch 256)")].lead_mean, "0.044")
     rr2 = pd.read_csv(OUT / "crisprhal_rerun.csv")
     claim("[D22] crisprHAL 2 at its published configuration on our five random-row folds (seed 41)", rr2[(rr2.arm == "our_folds") & (rr2.seed == 41) & rr2.model.str.startswith("crisprHAL2")].spearman.mean(), "0.697")
-    fsd = pd.read_csv(OUT / "flank_scale.csv")
-    fsd = fsd[fsd.seed == 41]
+    fsd_all = pd.read_csv(OUT / "flank_scale.csv")
+    fsd = fsd_all[fsd_all.seed == 41]                                    # [D24] only: the asymmetric *search* is a seed-41 design, and its cells are quoted as such
     wg = lambda W: fsd[fsd.arm == f"gc W={W}"].set_index("fold").rho
     bs0 = fsd[fsd.arm == "base"].set_index("fold").rho
-    claim("[D23] window sweep (seed 41, five folds), two GC columns: gain at 100 nt", (wg(100) - bs0).mean(), "0.095")
-    claim("[D23]   at 250 nt", (wg(250) - bs0).mean(), "0.105")
-    claim("[D23]   at 500 nt", (wg(500) - bs0).mean(), "0.097")
-    claim("[D23]   folds in which 250 nt beats both 100 and 500 nt", ((wg(250) > wg(100)) & (wg(250) > wg(500))).sum(), "5")
-    claim("[D23]   250 nt is within 0.01 of 100 and of 500 nt (1 = yes)", float(max((wg(250) - wg(100)).mean(), (wg(250) - wg(500)).mean()) < 0.01), "1")
-    claim("[D23]   windows of the first sweep (10, 25, 50, 100, 250, 500, 1,000, 2,000, 5,000)", fsd[fsd.part == "window"].arm.str.extract(r"gc W=(\d+)").dropna()[0].nunique(), "9")
+    b15 = fsd_all[fsd_all.arm == "base"].set_index(["seed", "fold"]).rho
+    w15 = lambda W: (fsd_all[fsd_all.arm == f"gc W={W}"].set_index(["seed", "fold"]).rho - b15).dropna()
+    claim("[D23] window sweep (three seeds, 15 folds), two GC columns: gain at 100 nt", w15(100).mean(), "0.0958")
+    claim("[D23]   at 200 nt, the highest of the 14", w15(200).mean(), "0.1062")
+    claim("[D23]   at 250 nt", w15(250).mean(), "0.1057")
+    claim("[D23]   at 500 nt", w15(500).mean(), "0.0975")
+    claim("[D23]   folds in which 200 nt beats both 100 and 500 nt", ((w15(200) > w15(100)) & (w15(200) > w15(500))).sum(), "15")
+    claim("[D23]   200 nt over 250 nt", (w15(200) - w15(250)).mean(), "0.0005")
+    claim("[D23]     folds ahead (of 15)", ((w15(200) - w15(250)) > 0).sum(), "10")
+    claim("[D23]     its interval, lower end", (w15(200) - w15(250)).mean() - student_t.ppf(0.975, 14) * (w15(200) - w15(250)).std(ddof=1) / 15 ** 0.5, "\u22120.0004")
+    claim("[D23]     upper end", (w15(200) - w15(250)).mean() + student_t.ppf(0.975, 14) * (w15(200) - w15(250)).std(ddof=1) / 15 ** 0.5, "0.0013")
+    claim("[D23]   200 nt over 100 nt", (w15(200) - w15(100)).mean(), "0.0103")
+    claim("[D23]   200 nt over 500 nt", (w15(200) - w15(500)).mean(), "0.0086")
+    claim("[D23]   windows of the sweep (10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 1,000, 2,000, 5,000)",
+          fsd_all[fsd_all.part == "window"].arm.str.extract(r"gc W=(\d+)").dropna()[0].nunique(), "14")
     # tuning the two windows separately (flank_scale.py, part asymmetric): the five symmetric windows it adds to the nine above, one-sided scans, a 3 x 3 refinement, a replication on two new fold assignments
     wtn = pd.read_csv(OUT / "flank_window_tune.csv").drop_duplicates(["arm", "seed", "fold"])
     wsm = pd.read_csv(OUT / "flank_window_tune_summary.csv").set_index("arm")
@@ -628,11 +701,22 @@ def run(chk):
     arf = pd.read_csv(OUT / "ablation_curated.csv").set_index("family")
     claim("[D25] family ablation, paper folds: folds per family (3 seeds x 5)", apf.n_folds.min(), "15")
     claim("[D25]   20-mer with the same 300-column selection, mean rho over folds", apf.base_selected_rho.iloc[0], "0.5461")
-    claim("[D25]   20-mer with no selection (the headline baseline)", apf.base_no_selection_rho.iloc[0], "0.5466")
+    claim("[D25]   20-mer with no selection (the baseline of the one protocol)", apf.base_no_selection_rho.iloc[0], "0.5466")
     for fam, txt in (("a_flank", "0.1612"), ("b_energy", "0.0181"), ("c_folding", "0.0143"), ("f_methylation", "0.0077"), ("j_periodicity", "0.0081"),
                      ("h_offtarget", "\u22120.0003"), ("d_mechanics", "0.0972"), ("d_mechanics, guide columns only", "0.0103"), ("d_mechanics, flank columns only", "0.0963"),
                      ("e_nucleoid", "0.0651"), ("g_transcription", "0.0455")):
         claim(f"[D25]   gain over the selected 20-mer: {fam}", apf.loc[fam, "gain_same_selection"], txt)
+    # the 95% paired interval of each gain over the 15 folds (added 7 December; the column is written by `summary_paper_folds`)
+    for fam, lo, hi in (("a_flank", "0.1556", "0.1669"), ("d_supercoiling", "0.1311", "0.1416"), ("i_shape", "0.1115", "0.1232"),
+                        ("d_mechanics", "0.0920", "0.1023"), ("e_nucleoid", "0.0605", "0.0698"), ("g_transcription", "0.0420", "0.0490"),
+                        ("b_energy", "0.0153", "0.0209"), ("c_folding", "0.0127", "0.0158"), ("j_periodicity", "0.0060", "0.0102"),
+                        ("f_methylation", "0.0062", "0.0092"), ("h_offtarget", "\u22120.0011", "0.0005"),
+                        ("d_mechanics, guide columns only", "0.0081", "0.0125"), ("d_mechanics, flank columns only", "0.0908", "0.1018")):
+        claim(f"[D25]     interval over the 15 folds, lower end: {fam}", apf.loc[fam, "gain_same_selection_lo"], lo)
+        claim(f"[D25]     upper end: {fam}", apf.loc[fam, "gain_same_selection_hi"], hi)
+    claim("[D25]     off-target is the only family whose interval contains zero (1 = yes)",
+          float(((apf.gain_same_selection_lo <= 0) & (apf.gain_same_selection_hi >= 0)).sum() == 1
+                and bool(apf.loc["h_offtarget", "gain_same_selection_lo"] <= 0 <= apf.loc["h_offtarget", "gain_same_selection_hi"])), "1")
     claim("[D25]   energy, folding, methylation and periodicity: folds with a positive gain (the smallest of the four, of 15)", apf.loc[["b_energy", "c_folding", "f_methylation", "j_periodicity"], "folds_positive_same_selection"].min(), "15")
     claim("[D25]   off-target: folds with a positive gain", apf.loc["h_offtarget", "folds_positive_same_selection"], "7")
     claim("[D25]   share of the thermodynamics gain owed to the 8 flank columns, %", 100 * apf.loc["d_mechanics, flank columns only", "gain_same_selection"] / apf.loc["d_mechanics", "gain_same_selection"], "99")
@@ -695,19 +779,34 @@ def run(chk):
     bm41 = bm41[bm41.seed == 41].rho
     claim("[D26] BoostMEC on the folds of seed 41: mean rho", bm41.mean(), "0.619")
     claim("[D26]   sd over the five folds", bm41.std(ddof=1), "0.013")
-    # the other pairs of base classes and the four bases (flank_scale.py, parts partition and window, seed 41, five folds)
+    # the other pairs of base classes and the four bases (flank_scale.py, parts partition and window). Three seeds since 7 December, so each arm is 15 folds
+    # paired by (seed, fold) against the base arm of the same partition; the intervals are the paired t over those folds.
     fsd5 = pd.read_csv(OUT / "flank_scale.csv")
-    fsd5 = fsd5[fsd5.seed == 41]
-    b5 = fsd5[fsd5.arm == "base"].set_index("fold").rho
-    pa_gain = {a: float((g.set_index("fold").rho - b5).mean()) for a, g in fsd5[fsd5.arm.str.match(r"(?:purine|amino) W=")].groupby("arm")}
-    pa_pos = {a: int(((g.set_index("fold").rho - b5) > 0).sum()) for a, g in fsd5[fsd5.arm.str.match(r"(?:purine|amino) W=")].groupby("arm")}
+    b5 = fsd5[fsd5.arm == "base"].set_index(["seed", "fold"]).rho
+    _pair = lambda arm: (fsd5[fsd5.arm == arm].set_index(["seed", "fold"]).rho - b5).dropna()
+    _half = lambda v: float(student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v)))
+    pa_arms = sorted(fsd5[fsd5.arm.str.match(r"(?:purine|amino) W=")].arm.unique())
+    pa = {a: _pair(a) for a in pa_arms}
+    pa_gain = {a: float(v.mean()) for a, v in pa.items()}
     claim("[D27] purine and amino fractions: windows tried for each (the 14 of Figure 1b)", len(pa_gain) / 2, "14")
-    claim("[D27]   lowest gain over the 20-mer of any of the 28 arms", min(pa_gain.values()), "\u22120.0014")
-    claim("[D27]   highest gain of any of the 28 arms", max(pa_gain.values()), "0.0000")
-    claim("[D27]   the most folds (of 5) in which any of them gains", max(pa_pos.values()), "2")
-    b4 = {int(a.split("W=")[1]): float((g.set_index("fold").rho - b5).mean()) for a, g in fsd5[fsd5.arm.str.startswith("base4 W=")].groupby("arm")}
-    claim("[D27] the four bases separately (8 columns): highest gain over the nine windows", max(b4.values()), "0.103")
-    claim("[D27]   at the window (nt)", max(b4, key=b4.get), "250")
+    claim("[D27]   folds behind each of the 28 arms (three seeds x five folds)", min(len(v) for v in pa.values()), "15")
+    claim("[D27]   lowest gain over the 20-mer of any of the 28 arms", min(pa_gain.values()), "\u22120.0006")
+    claim("[D27]   highest gain of any of the 28 arms", max(pa_gain.values()), "0.0006")
+    claim("[D27]   arms of the 28 whose 95% interval excludes zero (1 = none do)",
+          float(all(v.mean() - _half(v) <= 0 <= v.mean() + _half(v) for v in pa.values())), "1")
+    b4 = {int(a.split("W=")[1]): _pair(a) for a in fsd5[fsd5.arm.str.startswith("base4 W=")].arm.unique()}
+    b4g = {W: float(v.mean()) for W, v in b4.items()}
+    claim("[D27] the four bases separately (8 columns): highest gain over the nine windows", max(b4g.values()), "0.103")
+    claim("[D27]   at the window (nt)", max(b4g, key=b4g.get), "250")
+    _gc = {W: _pair(f"gc W={W}") for W in b4}
+    _d = {W: (_gc[W] - b4[W]).dropna() for W in b4}
+    claim("[D27]   windows where the GC pair beats the four bases with an interval clear of zero (of 9)",
+          sum(1 for W, v in _d.items() if v.mean() - _half(v) > 0), "8")
+    claim("[D27]     the smallest of those eight leads", min(v.mean() for W, v in _d.items() if v.mean() - _half(v) > 0), "0.0024")
+    claim("[D27]     the largest", max(v.mean() for W, v in _d.items() if v.mean() - _half(v) > 0), "0.0041")
+    claim("[D27]   the ninth window (1,000 nt): the lead", _d[1000].mean(), "0.0008")
+    claim("[D27]     its interval, lower end", _d[1000].mean() - _half(_d[1000]), "\u22120.0008")
+    claim("[D27]     upper end", _d[1000].mean() + _half(_d[1000]), "0.0025")
     cfd = cgp[(cgp.what == "forward") & (cgp.batch == 10000)]
     hf = cfd[cfd.model == "crisprHAL 2"].value
     tf = cfd[(cfd.model == "FACER default shape") & (cfd.device == "Colab CPU")].value
@@ -802,6 +901,135 @@ def run(chk):
     claim("[D29]     folds in which tuned FACER is ahead", (ms.facer_tuned.to_numpy() > lf.spearman.to_numpy()).sum(), "5")
     claim("[D29]   default FACER minus the searched crisprHAL 2", (ms.facer_untuned.to_numpy() - lf.spearman.to_numpy()).mean(), "0.0096")
     claim("[D29]     folds in which default FACER is ahead", (ms.facer_untuned.to_numpy() > lf.spearman.to_numpy()).sum(), "5")
+    # FACER tuned inside crisprHAL 2's eSpCas9 TRAINING rows (sgrna/tuning/tune_espcas9.py), then scored once on their test file.
+    # The CONFIRM rows are 100-kb blocks held out of the search; the retuned rows are their random-row test file, so the two are
+    # different evaluations and the report quotes the difference between them as indicative, not as a paired decomposition.
+    ec = pd.read_csv(OUT / "tune_esp_confirm.csv").set_index("arm")
+    er = pd.read_csv(OUT / "vs_crisprhal_espcas9_retuned.csv").set_index("arm")
+    win = next(a for a in ec.index if a.startswith("esp winner"))
+    claim("[D30] eSpCas9 search, held-out CONFIRM blocks: the WT-tuned champion", ec.loc["champion", "rho"], "0.7689")
+    claim("[D30]   the depth-6 anchor", ec.loc["depth6", "rho"], "0.7853")
+    claim("[D30]     over the champion", ec.loc["depth6", "d_vs_champion"], "0.0163")
+    claim("[D30]       lower end", ec.loc["depth6", "d_lo"], "0.0138")
+    claim("[D30]       upper end", ec.loc["depth6", "d_hi"], "0.0191")
+    claim("[D30]   the eSpCas9 winner", ec.loc[win, "rho"], "0.7923")
+    claim("[D30]     over the champion", ec.loc[win, "d_vs_champion"], "0.0233")
+    claim("[D30]       lower end", ec.loc[win, "d_lo"], "0.0215")
+    claim("[D30]       upper end", ec.loc[win, "d_hi"], "0.0253")
+    claim("[D30]   the top-3 average", ec.loc["average of top 3", "rho"], "0.7954")
+    claim("[D30]     over the champion", ec.loc["average of top 3", "d_vs_champion"], "0.0265")
+    claim("[D30]       lower end", ec.loc["average of top 3", "d_lo"], "0.0243")
+    claim("[D30]       upper end", ec.loc["average of top 3", "d_hi"], "0.0290")
+    rwin = next(a for a in er.index if a.startswith("tuned on eSpCas9 train"))
+    claim("[D30] on their own (random-row) test file: the retuned winner", er.loc[rwin, "rho"], "0.8124")
+    claim("[D30]   crisprHAL 2 as shipped on the same rows", er.loc[rwin, "crisprhal"], "0.7821")
+    claim("[D30]     margin", er.loc[rwin, "diff"], "0.0303")
+    claim("[D30]       lower end", er.loc[rwin, "lo"], "0.0256")
+    claim("[D30]       upper end", er.loc[rwin, "hi"], "0.0349")
+    claim("[D30]   the top-3 average", er.loc["average of top 3", "rho"], "0.8143")
+    claim("[D30]     margin", er.loc["average of top 3", "diff"], "0.0322")
+    claim("[D30]       lower end", er.loc["average of top 3", "lo"], "0.0274")
+    claim("[D30]       upper end", er.loc["average of top 3", "hi"], "0.0366")
+    claim("[D30]   guides in their test file", er.loc[rwin, "n_test"], "11898")
+    claim("[D30]   training rows the retune was fitted on", er.loc[rwin, "n_train"], "47591")
+    claim("[D30] what the locus-grouped and random-row evaluations differ by (indicative)", float(er.loc[rwin, "rho"]) - float(ec.loc[win, "rho"]), "0.0201")
+    claim("[D30]   eSpCas9-specific tuning on their test file, against FACER as shipped there (0.7842)", float(er.loc[rwin, "rho"]) - 0.7842, "0.0282")
+    # The matched baseline search (sgrna/tuning/tune_ecoli.py --cohort base): the 20-mer alone, searched on plan 1's DEV genes
+    # and read on the same 1,204 sealed CONFIRM genes as the full cohort, so the two CONFIRM files are a matched pair and family
+    # A's increment can be read with each arm at its own best settings instead of both at the champion's.
+    bc = pd.read_csv(OUT / "tune_base_confirm.csv").set_index("arm")
+    fc = pd.read_csv(OUT / "tune_confirm.csv").set_index("arm")
+    bwin = next(a for a in bc.index if a.startswith("20-mer winner"))
+    fwin = next(a for a in fc.index if a.startswith("tuned best"))
+    claim("[D31] the 20-mer alone on the sealed genes: at the champion's settings", bc.loc["champion", "rho"], "0.5596")
+    claim("[D31]   at the depth-6 anchor's", bc.loc["depth6", "rho"], "0.5575")
+    claim("[D31]     over the champion", bc.loc["depth6", "d_vs_champion"], "-0.0021")
+    claim("[D31]   at its own search's winner (b024)", bc.loc[bwin, "rho"], "0.5669")
+    claim("[D31]     over the champion", bc.loc[bwin, "d_vs_champion"], "0.0073")
+    claim("[D31]       lower end", bc.loc[bwin, "d_lo"], "0.0030")
+    claim("[D31]       upper end", bc.loc[bwin, "d_hi"], "0.0118")
+    claim("[D31]   at its top-3 average", bc.loc["average of top 3", "rho"], "0.5700")
+    claim("[D31]     over the champion", bc.loc["average of top 3", "d_vs_champion"], "0.0105")
+    claim("[D31]       lower end", bc.loc["average of top 3", "d_lo"], "0.0070")
+    claim("[D31]       upper end", bc.loc["average of top 3", "d_hi"], "0.0139")
+    claim("[D31] base + family A on the same genes: at the champion's settings", fc.loc["champion", "rho"], "0.7073")
+    claim("[D31]   at its own search's winner (d099x)", fc.loc[fwin, "rho"], "0.7215")
+    claim("[D31]     over the champion", fc.loc[fwin, "d_vs_champion"], "0.0143")
+    claim("[D31]   so the searches are worth, flank arm against 20-mer arm", float(fc.loc[fwin, "d_vs_champion"]) - float(bc.loc[bwin, "d_vs_champion"]), "0.0070")
+    claim("[D31] family A's increment, both arms at the champion's settings", float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"]), "0.1477")
+    claim("[D31]   with each arm at its own search's best", float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"]), "0.1547")
+    claim("[D31]   with each arm's aggregate (top-5 ensemble against top-3 average)", float(fc.loc["ensemble of top 5", "rho"]) - float(bc.loc["average of top 3", "rho"]), "0.1546")
+    claim("[D31]   so the matched search widens the increment by", (float(fc.loc[fwin, "rho"]) - float(bc.loc[bwin, "rho"])) - (float(fc.loc["champion", "rho"]) - float(bc.loc["champion", "rho"])), "0.0070")
+    # The whole-gene head-to-head on all three seeds (colab/crisprhal_gene_grouped_3seeds.py -> compare/gene_grouped3.py --run assemble).
+    # Supersedes [D22]'s one-seed figures, which stay as this run's positive control: seed 41 must reproduce them within GPU noise.
+    g3 = pd.read_csv(OUT / "gene_grouped_vs_crisprhal_3seeds.csv").set_index(["model", "against"])
+    h3 = pd.read_csv(OUT / "crisprhal_gene_grouped_3seeds.csv")
+    h1 = pd.read_csv(OUT / "crisprhal_gene_grouped_fcolab_b1024.csv")
+    d3 = g3.loc[("FACER default", "crisprHAL 2")]; t3 = g3.loc[("FACER tuned", "crisprHAL 2")]
+    claim("[D32] whole-gene folds, three seeds: crisprHAL 2 at its published settings", d3.crisprhal_mean, "0.6933")
+    claim("[D32]   sd over the 15 folds", d3.crisprhal_sd, "0.0114")
+    claim("[D32]   folds", d3.n_folds, "15")
+    claim("[D32]   FACER default on the same folds", d3["mean"], "0.7074")
+    claim("[D32]     sd", d3["sd"], "0.0088")
+    claim("[D32]     lead", d3.lead_mean, "0.0140")
+    claim("[D32]       sd of the lead", d3.lead_sd, "0.0078")
+    claim("[D32]       folds ahead", d3.folds_ahead, "15")
+    claim("[D32]   FACER tuned on the same folds", t3["mean"], "0.7236")
+    claim("[D32]     sd", t3["sd"], "0.0079")
+    claim("[D32]     lead", t3.lead_mean, "0.0303")
+    claim("[D32]       sd of the lead", t3.lead_sd, "0.0074")
+    claim("[D32]       folds ahead", t3.folds_ahead, "15")
+    claim("[D32] positive control: seed 41 of the three-seed run against the stored one-seed run",
+          float(h3[h3.seed == 41].spearman.mean()) - float(h1[h1.model == "crisprHAL 2"].spearman.mean()), "0.0003")
+    claim("[D32]   largest per-fold difference between them",
+          float(max(abs(float(h3[(h3.seed == 41) & (h3.fold == f)].spearman.iloc[0]) -
+                        float(h1[(h1.model == "crisprHAL 2") & (h1.fold == f)].spearman.iloc[0])) for f in range(5))), "0.0019")
+
+    # ---------------------------------------------------------------------------------------------------- the selector, through the shipped model
+    from .hooks import selector_gain_ci, selector_paired
+    sm = pd.read_csv(R / "selector_model.csv")
+    s1 = selector_paired(sm, 1, "model")
+    s2 = selector_paired(sm, 2, "model")
+    BASE_CELL, HYBRID = "xgb-lr0.05-sub0.8", "var2000-xgb"
+    xgbc = [c for c in s1.index if c.startswith("xgb-")]
+    claim("[D33] selector grid, model arm: cells scored", len(s1), "25")
+    claim("[D33]   of them learning rate x row subsample", len(xgbc), "16")
+    claim("[D33] stage 1 (5 folds, seed 41): the best learning rate / subsample cell", s1.loc[xgbc, "gain"].max(), "0.0011")
+    claim("[D33]   the worst of them", s1.loc[xgbc, "gain"].min(), "-0.0017")
+    claim("[D33]   the span of the 16 cells", s1.loc[xgbc, "gain"].max() - s1.loc[xgbc, "gain"].min(), "0.0028")
+    claim("[D33]   columns the baseline selector gives any gain, of 6,517", s1.loc[BASE_CELL, "nonzero"], "887")
+    claim("[D33]   a random 450 of those columns", s1.loc["random", "gain"], "-0.0917")
+    claim("[D33]   the column variance alone (label-free)", s1.loc["variance", "gain"], "-0.0049")
+    claim("[D33]   the absolute Spearman of each column with the label", s1.loc["spearman", "gain"], "-0.0229")
+    claim("[D33]   extremely randomised trees", s1.loc["extratrees-t100", "gain"], "-0.0015")
+    claim("[D33]     their ranking time, s", s1.loc["extratrees-t100", "select_s"], "14.4")
+    claim("[D33] stage 2 (15 folds, seeds 42-44): the best learning rate / subsample cell falls to", s2.loc["xgb-lr0.05-sub1", "gain"], "-0.0007")
+    claim("[D33]     lower end", selector_gain_ci(s2.loc["xgb-lr0.05-sub1", "diffs"])[0], "-0.0015")
+    claim("[D33]     upper end", selector_gain_ci(s2.loc["xgb-lr0.05-sub1", "diffs"])[1], "0.0000")
+    for cell, g, lo, hi, up in (("lightgbm-t300", "-0.0023", "-0.0032", "-0.0014", "2"),
+                                ("lightgbm-t100", "-0.0040", "-0.0049", "-0.0030", "0"),
+                                (HYBRID, "0.0003", "-0.0006", "0.0013", "9")):
+        claim(f"[D33]   {cell}", s2.loc[cell, "gain"], g)
+        claim(f"[D33]     lower end", selector_gain_ci(s2.loc[cell, "diffs"])[0], lo)
+        claim(f"[D33]     upper end", selector_gain_ci(s2.loc[cell, "diffs"])[1], hi)
+        claim(f"[D33]     folds ahead of 15", s2.loc[cell, "up"], up)
+    claim("[D33]   the baseline fold: ranking, s", s2.loc[BASE_CELL, "select_s"], "6.8")
+    claim("[D33]     fitting, s", s2.loc[BASE_CELL, "fit_s"], "10.1")
+    claim("[D33]     the whole fold, s", s2.loc[BASE_CELL, "select_s"] + s2.loc[BASE_CELL, "fit_s"], "16.9")
+    claim("[D33]   the variance pre-filter is cheaper by a factor of",
+          s2.loc[BASE_CELL, "select_s"] / s2.loc[HYBRID, "select_s"], "2.8")
+    claim("[D33]   the champion's fold spent ranking, share (the earlier measurement's setting)",
+          (lambda m: float(m.loc["xgboost gain, 300 trees (current)", "select_s"] /
+                           (m.loc["xgboost gain, 300 trees (current)", "select_s"] + m.loc["xgboost gain, 300 trees (current)", "fit_s"])))(
+              pd.read_csv(R / "selector_comparison.csv").groupby("selector")[["select_s", "fit_s"]].mean()), "0.90")
+    sc = pd.read_csv(R / "selector_model_confirm.csv").set_index("arm")
+    claim("[D33] CONFIRM genes: the variance pre-filter against the baseline selector", sc.loc[HYBRID, "d_vs_baseline"], "-0.0001")
+    claim("[D33]     lower end", sc.loc[HYBRID, "d_lo"], "-0.0019")
+    claim("[D33]     upper end", sc.loc[HYBRID, "d_hi"], "0.0018")
+    claim("[D33] positive control: the baseline cell against the stored depth-grid cell, stage 1 seed 41",
+          s1.loc[BASE_CELL, "rho"] - float(selector_paired(pd.read_csv(R / "selector_grid.csv"), 1, "depth").loc["d4t300", "rho"]), "0.0000")
+    claim("[D33] positive control: the baseline arm on CONFIRM against the stored headline",
+          float(sc.loc[BASE_CELL, "rho"]) - float(pd.read_csv(R / "tune_confirm.csv").set_index("arm").loc["d099x", "rho"]), "0.0000")
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
