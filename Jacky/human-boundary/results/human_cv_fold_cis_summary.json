@@ -1,0 +1,6 @@
+{
+  "n_claims": 86,
+  "n_point_mismatch": 0,
+  "mismatches": [],
+  "method": "Two-sided 95% Student-t interval on stored CV fold (or twin fold_rho) Spearman values. Original point files were not rewritten."
+}
