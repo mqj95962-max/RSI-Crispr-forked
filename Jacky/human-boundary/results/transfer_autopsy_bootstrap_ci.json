@@ -1,0 +1,20 @@
+{
+  "overall_transfer_rho": -0.04682933440712569,
+  "overall_ci_lo": -0.061926505869286434,
+  "overall_ci_hi": -0.031680507731802636,
+  "transfer_rho_after_residualising_gc2": -0.04822754662404172,
+  "residualise_ci_lo": -0.0637572441544674,
+  "residualise_ci_hi": -0.033650351740682136,
+  "spearman_error_vs_spacer_gc": -0.3986933877486158,
+  "error_vs_gc_ci_lo": -0.41152599757528585,
+  "error_vs_gc_ci_hi": -0.3848591922963535,
+  "n_human": 16490,
+  "n_boot": 2000,
+  "seed": 41,
+  "method_overall": "percentile bootstrap of frozen autopsy predictions",
+  "method_residualise": "percentile bootstrap; GC+GC2 residualisation refit inside each resample",
+  "method_error_vs_gc": "percentile bootstrap of frozen (spacer GC, pred-y) pairs",
+  "point_source": "Jacky/human-boundary/results/transfer_autopsy.json",
+  "rerun_matched_published": true,
+  "note": "Fisher-z intervals in transfer_autopsy_with_ci.json are not used. These CIs are from the matched autopsy rerun."
+}

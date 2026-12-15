@@ -1,0 +1,5 @@
+arm,published_r2,fold_mean_r2,match,n_folds,fold_sd,ci_lo,ci_hi,method,fold_source
+regenerated_base,0.16646238037465652,0.16646238037465655,True,5,0.009611893360152349,0.15452763843478157,0.17839712231453153,student_t_across_stored_cv_folds,Runjia/results/folds_human_regenerated_base.csv
+base_plus_a_flank,0.20344492396520705,0.2034449239652071,True,5,0.007908123349517663,0.19362569190875648,0.21326415602165774,student_t_across_stored_cv_folds,Runjia/results/folds_human_base_plus_a_flank.csv
+a_flank_only,0.11929854162091233,0.11929854162091233,True,5,0.010932183219799921,0.10572444329511946,0.1328726399467052,student_t_across_stored_cv_folds,Runjia/results/folds_human_a_flank_only.csv
+shared_published_cols,0.1807174189688784,0.18071741896887844,True,5,0.00757707574866857,0.17130923680009386,0.19012560113766303,student_t_across_stored_cv_folds,Runjia/results/folds_human_shared.csv

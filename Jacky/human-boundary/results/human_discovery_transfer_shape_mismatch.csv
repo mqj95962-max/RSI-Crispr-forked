@@ -1,0 +1,5 @@
+arm,direction,published_point,rerun_point
+base+a_flank+shape,ecoli_to_human,0.0159645053796937,0.0232028828705855
+base+a_flank+shape,human_to_ecoli,0.0221916656080194,0.0281348827392805
+all,ecoli_to_human,0.0159110293234501,0.0244179332792926
+all,human_to_ecoli,0.012836844435489,-0.0043117907463268

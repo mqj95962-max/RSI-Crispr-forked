@@ -1,0 +1,11 @@
+gc_decile,published_point,rerun_point,ci_lo,ci_hi,n,n_boot,seed,method,note
+1,0.0389714325847628,0.03897143258476288,-0.03269590324319537,0.11186816905428729,675,2000.0,41.0,percentile_bootstrap_of_frozen_predictions,
+2,,,,,0,,,undefined_empty_decile,"Quantile ties leave this GC bin empty; Spearman is undefined, so no CI."
+3,-0.0901759122274654,-0.09017591222746549,-0.12774480105806169,-0.05469380765437887,2680,2000.0,43.0,percentile_bootstrap_of_frozen_predictions,
+4,-0.0853145036156617,-0.08531450361566177,-0.11994343632956492,-0.051932533564993937,3241,2000.0,44.0,percentile_bootstrap_of_frozen_predictions,
+5,,,,,0,,,undefined_empty_decile,"Quantile ties leave this GC bin empty; Spearman is undefined, so no CI."
+6,-0.072695423986582,-0.07269542398658202,-0.10695740467004748,-0.0368497330767132,3204,2000.0,46.0,percentile_bootstrap_of_frozen_predictions,
+7,,,,,0,,,undefined_empty_decile,"Quantile ties leave this GC bin empty; Spearman is undefined, so no CI."
+8,-0.0358895963882483,-0.035889596388248325,-0.07313101973984208,0.0025045389832119877,2808,2000.0,48.0,percentile_bootstrap_of_frozen_predictions,
+9,0.0376623812109957,0.0376623812109957,-0.003591320815896849,0.08031619135939126,2076,2000.0,49.0,percentile_bootstrap_of_frozen_predictions,
+10,0.0238842948307907,0.023884294830790753,-0.021397656792881102,0.06937885384422816,1806,2000.0,50.0,percentile_bootstrap_of_frozen_predictions,

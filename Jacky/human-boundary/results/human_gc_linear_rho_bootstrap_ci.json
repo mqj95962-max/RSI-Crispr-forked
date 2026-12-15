@@ -1,0 +1,16 @@
+{
+  "human_linear_rho": 0.016951055456602918,
+  "human_ci_lo": 0.00015072086452116285,
+  "human_ci_hi": 0.031289528266537595,
+  "human_n": 17421,
+  "n_boot": 2000,
+  "seed": 41,
+  "method": "percentile_bootstrap_refit_linear_gc_then_spearman",
+  "point_source": "Jacky/human-boundary/results/human_gc_shape.json",
+  "rerun_matched_published": true,
+  "ecoli_published_linear_rho": -0.20091315842034083,
+  "ecoli_rerun_decoded_spacer_spearman": -0.2008171309368378,
+  "ecoli_rerun_n": 13879,
+  "ecoli_point_reproduced": false,
+  "ecoli_note": "Current Noshay E. coli matrix decodes 13,879 spacers. Spacer-GC Spearman is -0.200817, and the published GC column Spearman is -0.200881. Neither equals the stored -0.20091315842034083 (n=13880, mean GC 0.510490). No CI is attached to the unreproduced E. coli point."
+}

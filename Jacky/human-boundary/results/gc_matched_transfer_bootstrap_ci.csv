@@ -1,0 +1,11 @@
+arm,control,published_point,ci_lo,ci_hi,n,n_boot,seed,method
+shared_style_base,raw,-0.0488720604440173,-0.06400068043050468,-0.03412410630619816,16490,2000,41,percentile_bootstrap_of_frozen_predictions
+shared_style_base,residualise_gc2,-0.0485724916979925,-0.06382668842725832,-0.033393938458556,16490,2000,41,percentile_bootstrap_refit_gc_gc2_residualise
+shared_style_base,"gc_in_ecoli_5_95_[0.35,0.70]",-0.0600917739190011,-0.07508849013391171,-0.04512150142504897,16006,2000,41,percentile_bootstrap_of_frozen_predictions
+shared_style_base,mean_gc_decile_rho,-0.0291750912340052,-0.04692418046206007,-0.011278369618147578,16490,2000,41,percentile_bootstrap_recompute_gc_decile_mean
+shared_style_base,train_subsample_match_human_gc_hist,-0.0488778116978238,-0.06437123612313848,-0.03407784634856928,16490,2000,41,percentile_bootstrap_of_frozen_predictions; training subsample frozen from the original seed-41 draw
+base+a_flank,raw,0.0219709333478526,0.006566016008632717,0.03655575509949811,16490,2000,41,percentile_bootstrap_of_frozen_predictions
+base+a_flank,residualise_gc2,0.0166619688740743,0.001402659101190373,0.031262627490990166,16490,2000,41,percentile_bootstrap_refit_gc_gc2_residualise
+base+a_flank,"gc_in_ecoli_5_95_[0.35,0.70]",0.0186626876406794,0.0029608563274453755,0.03393259555616134,16006,2000,41,percentile_bootstrap_of_frozen_predictions
+base+a_flank,mean_gc_decile_rho,0.022844282625685,0.005168396960815533,0.039398676136744616,16490,2000,41,percentile_bootstrap_recompute_gc_decile_mean
+base+a_flank,train_subsample_match_human_gc_hist,0.0268287072351902,0.011510743417218226,0.041808534858226505,16490,2000,41,percentile_bootstrap_of_frozen_predictions; training subsample frozen from the original seed-41 draw

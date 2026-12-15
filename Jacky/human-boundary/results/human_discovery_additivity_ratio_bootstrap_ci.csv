@@ -1,0 +1,3 @@
+arm,published_point,rerun_point,ci_lo,ci_hi,n,n_boot,seed,method
+base,0.6634180684790583,0.6634180684790583,0.6373498394524373,0.6903565633688215,16490,2000,41,percentile_bootstrap_of_ridge_over_xgb_oof_ratio
+baseA,0.6822962461152499,0.6822962461152499,0.6589647053624432,0.7064414653621309,16490,2000,41,percentile_bootstrap_of_ridge_over_xgb_oof_ratio
