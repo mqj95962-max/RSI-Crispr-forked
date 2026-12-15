@@ -1,0 +1,22 @@
+{
+  "decision_rule": "use_reproducible_rerun_points_and_attach_cis",
+  "reason": "Second H5 rerun matched the first failed rerun on both arms and both directions, with identical floats. It did not match the published points.",
+  "numerical_noise_tolerance": 0.0005,
+  "tolerance_note": "Same 5e-4 H5 match gate as the first CI rerun. Observed second-vs-first differences are 0 at stored float precision.",
+  "locate_audit": {"n_wanted": 13138, "n_unique": 12222, "n_multi": 893, "n_missing": 23, "n_usable": 16490},
+  "control_arms_matched_published_exactly": ["base", "a_flank", "base+a_flank", "base+a_flank+mech", "base+a_flank+fold"],
+  "appendix_not_edited": true,
+  "original_result_files_unchanged": [
+    "Jacky/human-boundary/results/human_discovery_transfer.csv",
+    "Jacky/human-boundary/results/human_discovery_transfer_shape_mismatch.csv",
+    "Jacky/human-boundary/results/human_discovery_transfer_bootstrap_ci.csv"
+  ],
+  "sidecars": [
+    "Jacky/human-boundary/results/human_discovery_transfer_second_rerun.csv",
+    "Jacky/human-boundary/results/human_discovery_transfer_second_rerun_bootstrap_ci.csv"
+  ],
+  "reproducible_points": {
+    "base+a_flank+shape": {"ecoli_to_human": 0.02320288287058555, "human_to_ecoli": 0.028134882739280567},
+    "all": {"ecoli_to_human": 0.02441793327929264, "human_to_ecoli": -0.0043117907463268304}
+  }
+}
