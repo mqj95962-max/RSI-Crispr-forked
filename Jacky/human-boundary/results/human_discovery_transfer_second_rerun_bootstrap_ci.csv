@@ -1,0 +1,5 @@
+arm,direction,reproducible_point,published_point,first_rerun_point,ci_lo,ci_hi,se,n,n_boot,seed,method,n_shared,decision
+base+a_flank+shape,ecoli_to_human,0.02320288287058555,0.0159645053796937,0.0232028828705855,0.007812606122777073,0.03799173991747184,0.007744828609355674,16490,2000,41,percentile_bootstrap_of_frozen_predictions,6669,use_reproducible_rerun_points_and_attach_cis
+base+a_flank+shape,human_to_ecoli,0.028134882739280567,0.0221916656080194,0.0281348827392805,0.011995880316368968,0.04582021331740504,0.008646759171006739,13877,2000,41,percentile_bootstrap_of_frozen_predictions,6669,use_reproducible_rerun_points_and_attach_cis
+all,ecoli_to_human,0.02441793327929264,0.0159110293234501,0.0244179332792926,0.008808676583405802,0.03923795824514356,0.007687578296609823,16490,2000,41,percentile_bootstrap_of_frozen_predictions,6708,use_reproducible_rerun_points_and_attach_cis
+all,human_to_ecoli,-0.0043117907463268304,0.012836844435489,-0.0043117907463268,-0.021135413544882877,0.012764213739520419,0.00866440953603682,13877,2000,41,percentile_bootstrap_of_frozen_predictions,6708,use_reproducible_rerun_points_and_attach_cis
