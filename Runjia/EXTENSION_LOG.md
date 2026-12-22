@@ -6698,3 +6698,57 @@ model here has ever read these four columns. The finding is about the published 
 never seen, and nothing here says whether that one carries the same defect; it would be a guess either way. Nor does
 this touch their result: how much four of 6,232 columns moved their model cannot be read off the released file, and no
 ablation of ours has isolated them.
+
+## 154. The storage cell becomes the download, and crisprHAL 2 stops being measured less (22 December)
+
+**Storage.** Table 12's FACER cell is now **10.45 MB**, the released `models/facer.ubj`, and the discussion's "6% larger"
+is "8.5%". The cell and the cold-start column now describe one object; before, storage was the fold-fitted model and cold
+start loaded the release. `model_size.csv` keeps its 10.23 MB, which is correct for a fit on 26,853 guides, and
+`report_checks_R7` keeps pinning it; `report_checks_R6` gains three pins on the released artifact. 10,454,987 bytes is
+10.454987 MB, so it prints 10.45, not 10.46 -- an error caught by computing the pin rather than asserting it.
+
+**Repeats.** `hal()` hardcoded `{1: 200, 100: 40, 10_000: 8}`, two thirds of the `REPS` every other model uses, and
+`hal_fit` fitted 3 times against 5 elsewhere. Not a stale run: the sessions are 20:03 and 20:05 on 19 December. It matters
+because the observed range grows with the count -- resampling FACER tuned at batch 100 gives mean widths of 0.0049 ms at
+8 draws against 0.0079 at 60 -- so the model with fewer repeats looks steadier than it is. `hal()` now uses `REPS` and
+`hal_fit` defaults to 5. The inference re-run costs under two minutes; the fits about 87.
+
+**Deferred to that re-run:** Table 12's inference and training brackets move from interpolated percentiles to mean with a
+95% interval, the convention the user chose. Entries 51 and 52.
+
+## 157. The re-run was authorised and turned out to be unnecessary (22 December; the user: "re-run E.1 with per-fold output. calculate all of the CI's whenever they are necessary")
+
+Appendix E.1 quoted seven point estimates with no spread, and `ablation_main.csv` keeps only a mean and a fold sd, so
+the plan was to re-run the seven arms with the fold values retained -- about ten minutes, and a stated risk that the
+re-run would move numbers already in print. **It was not needed.** `run_ablation.py` checkpoints every fold to
+`results/folds_<tag>.csv` so a run can resume, and that checkpoint is also a record of the spread. `folds_main.csv` was
+still there with all seven arms at 25 folds on the same seeds. Every stored mean reproduces `ablation_main.csv` and the
+appendix cell exactly -- baseline 0.5273, `a_flank` 0.6068, Δρ +0.0795, and so on for all seven -- so the intervals
+rest on the numbers that are already published and **nothing moved**. The lesson is cheap to state and worth keeping:
+before re-running an experiment for its spread, look for the fold file the harness wrote for resumability.
+
+The same key opened three more tables, found by **matching each appendix value to the mean of every fold file on disk**
+rather than by guessing filenames -- 450 of them, and `folds_shift1000.csv` is not a name anyone would have reached for
+from a row that says "1000".
+
+| table | the interval is on | source | n |
+|---|---|---|---|
+| E.1, published matrix | Δρ, paired against the baseline of the same folds | `folds_main.csv` | 25 |
+| E.2, external matrix | Δρ, paired t, as PROGRESS_REPORT already quotes | `ablation_paper_folds*` | 15 |
+| E.3, joint stacks | Δρ, paired against the curated baseline | `folds_joint_*`, `folds_curabl_baseline.csv` | 25 |
+| E.4, shift null | **ρ itself** -- that row has no Δρ column | `folds_shift<offset>.csv` | 15 |
+| E.5, GC strata | Δρ, paired, within each stratum | `folds_gcstrat<i>_*.csv` | 15 |
+
+Two things were done deliberately. E.4's seven intervals went on a **second line inside each cell** rather than
+widening a row that is already seven columns of numbers. And in E.3 the rows `Baseline + A + K` and
+`Baseline + A + I + K` both read **+0.1882** while their intervals differ in the third decimal of the lower bound
+([+0.1850, +0.1913] against [+0.1851, +0.1913]), so every interval was matched to its row **by the row's label**, never
+by its value -- the one table where a position slip would have been invisible.
+
+**What still has none, and why it is not stubbornness.** F.1, F.5.3 and F.6.1 have no fold file anywhere on this
+machine. They are the human-boundary runs, whose results live in a teammate's folder, and the fold files on our side
+(`folds_human_*.csv`) hold five folds at a single seed -- below the three-seed standard this project holds itself to.
+Giving those rows an interval means re-running someone else's experiment, which is a different request from this one.
+
+`scratchpad/audit_ci.py` recomputes all 35 intervals from the fold files: 45 checks, 0 mismatches (E.2 is checked
+twice, against the stored summary and against a paired t rebuilt from its own folds).

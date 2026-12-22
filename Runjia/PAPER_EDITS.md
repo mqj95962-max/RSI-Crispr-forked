@@ -764,18 +764,16 @@ being empty is untidy but not the cause.
 the fold-fitted model (10.23 MB) while its cold-start cell is measured by loading the *released* model (10.455 MB). A
 reader takes "Model storage size" to mean the file they download, which is 10.46 MB, not 10.23.
 
-**What it can be changed to -- a choice, not a fix.**
-  1. **Storage becomes 10.46 MB**, so storage and cold start both describe the release, and the discussion's "6% larger"
-     becomes 8.5% against crisprHAL 2's 9.63 MB. Training time stays a fold, which is consistent: that column prices a
-     process, the other two describe an artifact. Cost: the pre-filter row's 10.59 MB is also a fold figure, so the
-     like-for-like pre-filter comparison (10.229 -> 10.595, +0.366 MB) would have to be read in the appendix rather than
-     off the table, where 10.46 against 10.59 understates it.
-  2. **Storage stays 10.23 MB**, the whole table stays a fold-based comparison, the pre-filter pair keeps its meaning,
-     and the caption states that the storage column is the fold-fitted model while cold start loads the release.
+**Done (22 December): option 1.** Table 12's storage cell is **10.45 MB**, the released artifact, and the discussion's
+"6% larger" is now "8.5% larger"; the cold-start column already loaded that same file, so the row describes one object.
+`report_checks_R6` pins the released size, the 8.5% and the 0.226 MB it exceeds the fold fit by; `report_checks_R7` keeps
+its 10.23 MB pin against `model_size.csv`, which is still right for the fold-fitted model. Note 10,454,987 bytes is
+10.454987 MB, which prints as 10.45 and not 10.46.
 
-Option 1 is recommended: a storage column that does not state the download size is the likelier thing for a reader to be
-misled by, and the pre-filter comparison is an appendix argument already. Either way the qualitative claim is unchanged --
-FACER's file is slightly larger than crisprHAL 2's.
+**What is left.** The pre-filter row's 10.59 MB is still a fold figure, so the like-for-like comparison (10.229 ->
+10.595, +0.366 MB) has to be read in the appendix rather than off the table, where 10.45 against 10.59 understates it by
+nearly threefold. The caption should say that storage and cold start describe the release while training time prices one
+fold.
 
 ### Entry 48 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
 
@@ -858,3 +856,43 @@ numbers are the human-boundary results, whose files live in the teammate's folde
 our side -- below the three-seed standard. Adding intervals there means re-running those experiments with the fold
 values retained, which is a few minutes of compute for E.1 but also a risk worth stating: those runs write the files
 that the report quotes and `report_checks_R1` pins, so a re-run can move numbers that are already in print.
+
+### 51. crisprHAL 2 was measured fewer times than every other model, by design (22 December)
+
+**What is wrong.** `cost_repeats.hal()` hardcoded its own repeat counts, `{1: 200, 100: 40, 10_000: 8}` -- exactly two
+thirds of the `REPS = {1: 300, 100: 60, 10_000: 15}` every other model uses. The sessions show this was not a stale run:
+the tree models were timed at 20:03 on 19 December and crisprHAL 2 at 20:05, the same campaign. Fits are worse:
+`hal_fit` fitted 3 times against 5 for FACER tuned, LightGBM and CatBoost.
+
+**Why it matters.** The observed range grows with the number of draws. Resampling FACER tuned at batch 100 gives a mean
+observed width of 0.0049 ms at 8 draws, 0.0061 at 15, 0.0076 at 40 and 0.0079 at 60 -- so a model measured less looks
+*less* variable for no reason but having been measured less. At batch 100 the effect is about 4% and cosmetic; at batch
+10,000 (8 against 15) it is a third of the width, and those ratios are quoted in `RESULTS.md`.
+
+**What it can be changed to.** Done in code: `hal()` now uses `REPS`, and `hal_fit` defaults to 5. Equalising inference
+costs under two minutes of compute (1.6 s, 2.8 s and 85 s of extra repeats); the five fits are about 87 minutes. Both
+parts replace that model's rows rather than appending, so the counts come out clean. **Awaiting the re-run** -- until it
+lands, Table 12's inference and training cells are still the 19 November / 19 December numbers.
+
+### 52. Table 12's inference and training brackets are interpolated percentiles (22 December)
+
+**What is wrong.** They print values that never occurred: FACER tuned's inference cell reads [0.0917, 0.0983] where the
+observed range over 60 repeats is [0.0915, 0.0994]. For crisprHAL 2's training at n = 3, a 2.5th percentile is close to
+meaningless.
+
+**What it will be changed to.** Mean with a 95% confidence interval, which at n = 60 is well founded and which the
+cold-start column can be converted to as well so the table carries one convention. **Deferred until entry 51's re-run
+lands**, because the underlying repeats change. A separate thing surfaced while counting: CatBoost at batch 1 has a single
+measurement of 16.0808 ms against a median of 0.8385, twenty times the median and almost certainly a scheduling stall. It
+does not touch Table 12, which prices batch 100, but it will dominate any mean at batch 1 and it affects the batch-1
+ratios in `RESULTS.md`.
+
+**Updated 22 December** (the user: "re-run E.1 with per-fold output. calculate all of the CI's whenever they are
+necessary"). The paragraph above is superseded: **E.1, E.3, E.4 and E.5 now carry intervals too**, and no experiment
+was re-run to get them. The harness had checkpointed every fold, so the spread was already on disk; section 157 has the
+sources, the conventions and the audit. E.4's intervals are on ρ rather than Δρ, because that table has no Δρ column.
+What remains without intervals is F.1, F.5.3 and F.6.1, which have no fold file on this machine.
+
+**Still for the authors:** each of these tables now has a `[95% CI]` column header and no sentence saying what the
+interval is. E.1, E.3 and E.5 are a paired t over the folds of that comparison; E.4 is a t over the folds of that one
+arm. Those sentences are prose and are not written from this side.
