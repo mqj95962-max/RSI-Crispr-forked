@@ -767,17 +767,11 @@ def run(chk) -> None:
         chk(P + f"[66]   and the rho column is the baseline plus that gain", _b66 + _g, _rho, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [65] The Conclusion's efficiency sentence, which was pinned nowhere until 19 December: the storage percentage below was
-    # checked against Draft 2's copy of it, but neither ratio was, and the fitting one has been wrong since Table 12's cell for
-    # the untuned model moved from 12.8 s to 12.9. All three are pinned here against the live sentence, not against a draft.
-    _f65 = pd.read_csv(OUT / "cost_repeats_fit.csv")
-    _fd65, _fh65 = _f65[_f65.model == "FACER default"].wall_seconds, _f65[_f65.model == "crisprHAL 2"].wall_seconds
-    chk(P + "[65] fitting: the sentence said 81x until 19 December and says 80x now; the ratio of medians is", float(_fh65.median() / _fd65.median()), 80.2, 1)
-    chk(P + "[65]   the ratio of means", float(_fh65.mean() / _fd65.mean()), 80.1, 1)
-    chk(P + "[65]   and Table 12's own printed cells, 1037.3 / 12.9", 1037.3 / 12.9, 80.4, 1)
-    chk(P + "[65]   81 would have needed the untuned fit at this, and the median is 12.93", float(_fh65.median() / 81), 12.81, 2)
-    chk(P + "[65]   the untuned model's ten repeats, median", float(_fd65.median()), 12.93, 2)
-    chk(P + "[65]   and their mean, so no statistic of the file gives 12.8", float(_fd65.mean()), 12.90, 2)
+    # [65] The Conclusion's efficiency sentence. Its fitting figure is NOT pinned here: the sentence moved to the shipped model
+    # on 20 December, and `report_checks_R6` pins that ratio against `cost_repeats_fit.csv`. Six pins that carried the ratio
+    # against the frozen model were retired on 22 December -- the paper does not quote that ratio, so there was nothing for
+    # them to be pinned against; see EXTENSION_LOG.md section 160 for the figures they held. The frozen model's own fit stays
+    # pinned in `paper_numbers_D`'s D.15 block.
     _e65h = pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").ms_per_guide
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)
