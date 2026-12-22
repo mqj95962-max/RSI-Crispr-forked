@@ -6403,3 +6403,252 @@ overstates it, and on the part that is unseen neither interval excludes zero. Th
 report tab is **36,199** characters and the appendix **34,299**, with ten ♄ between them and no 🜸: between yesterday's read
 and this one the authors rewrote every 🜸 passage away, including the figure list of entry 31, and corrected Appendix G's
 Table 11 provenance row (entry 26), so the two marks that came off and the one added here leave the total where it was.
+
+## 151. Cold start is measured cold (21 December; the user: "if you're running it for the second time on your computer, it's not a cold start")
+
+**The question.** Table 12's cold-start column held 4.231 s for crisprHAL 2 and 0.689 s for FACER, a 6.1x lead, from three
+repetitions on 18 December. Two things were wrong with it. A 20-repetition rerun put crisprHAL 2 at **6.101 s on the first
+repetition and between 1.897 and 2.069 s on the other nineteen** -- so the column was a median of three draws from two
+different states. And the state it mostly measured was a fresh *interpreter* on a machine already holding the libraries in
+memory, which is not a cold start at all.
+
+**Why a fresh virtual environment per repetition would not have fixed it.** Considered and rejected: pip writes the
+libraries, writing populates the page cache, and the import that follows reads them back out of memory. It measures a warm
+start by a longer route, and how warm depends on how much RAM the install happened to evict. It also pays bytecode
+compilation, a cost a user meets once ever rather than on every cold start.
+
+**What was done.** `cost.py` gained `--purge`, which drops the page cache (`sudo purge`) before every child, outside the
+timing clock, and writes `cost_coldstart_purged.csv` rather than displacing the warm rows. A failure raises rather than
+warns: a silently skipped purge would return warm numbers under a cold label. 20 repetitions per model, each genuinely cold.
+
+**Result (median [observed range], n = 20).** crisprHAL 2 **3.048** [2.975, 3.258]; BoostMEC **1.462** [1.370, 1.507];
+FACER tuned **1.143** [1.099, 1.211]; LightGBM **1.091** [1.032, 1.142]; CatBoost **0.522** [0.499, 0.594]. Importing the
+library is 53-82% of every total, and BoostMEC still has the longest artifact load (0.388 s).
+
+**The lead falls from 6.1x to 2.7x, and that is the honest figure.** The purged measurement (2.67x) and the warm one
+(2.80x) agree closely; it is the published 6.1x that is the outlier, because its numerator came from the single coldest
+observation in the set and its denominator did not. Startup remains the *narrower* gap, against 14.8x on inference, and
+more narrowly so than before. Break-even against a model's own scoring moves from 3,463 to **2,495** guides for
+crisprHAL 2 and from 7,102 to **11,787** for FACER.
+
+**Why the old per-model figures were never peers.** The first repetition cost +0.010 s (CatBoost), +0.071 s (LightGBM),
++0.076 s (BoostMEC), +0.144 s (FACER) and +4.158 s (crisprHAL 2) over its own warm median. The four tree models run in one
+command and share numpy, so by the fourth the common pages are resident; crisprHAL 2 runs under its own interpreter and
+was the only case ever measured genuinely cold. Purging before every child is what makes the five comparable.
+
+**Carried into the paper.** Table 12's five measured cells now read median [range]; the appendix provenance line names
+`cost_coldstart_purged.csv`; `report_checks_R6` pins all 17 cold-start values against the purged file (0 mismatches).
+`cost_coldstart.csv` is kept as a receipt -- it is the evidence for the page-cache effect -- and no longer feeds the paper.
+No prose in the main text cited the 6.1x figure, so nothing was orphaned.
+
+**The pre-filter row keeps its parent's figure, on a new argument.** The old justification -- that the extra artifact
+bytes move the total by under half a unit in the third decimal -- does not survive the purge, since a cold load costs about
+2.4x a warm one and the extra 0.140 MB is worth 0.56 ms, above the 0.0005 s the old test allowed. The cell stands on the
+comparison that matters instead: 0.56 ms against the parent's own run-to-run spread of 0.112 s, a factor of 200, so the two
+rows are indistinguishable at any precision this measurement supports. `report_checks_R6` pins the rate, the spread and the
+delta; 21 cold-start checks, 0 mismatches, nothing in the block reading the warm file any more.
+
+**One cell is still unresolved**, flagged in `PAPER_EDITS.md`: the GPU row's 9.9 s is a single Colab measurement on another
+machine with no purge, and `cost_gpu.csv` (1 December) has no cold-start column, so there is nothing on disk to replace it
+with.
+
+**A separate discrepancy surfaced.** Table 12's storage column prints 10.23 MB for FACER tuned, from `model_size.csv`,
+while the artifact the cold-start harness actually loads, `models/facer.ubj`, is 10.455 MB -- 0.226 MB apart. The storage
+column and the cold-start column therefore describe different files. Entry 45 of `PAPER_EDITS.md`.
+
+## 152. The GPU cold start gets a measurement instead of a quotation (21 December; the user: "measure the cold-start timing for crisprhal2 on a gpu")
+
+**What was there.** Section 151 left one cell of Table 12 unresolved: crisprHAL 2's cold start on a GPU, 9.9 s. Its source
+is one row of `results/inference_colab.csv`, a single repetition pasted from a Colab session of 8 November whose script,
+`colab/inference_bench_t4.py`, was merged into `colab/cost_gpu.py` on 1 December -- and the merge did not carry the
+cold-start part over. So the number has no spread, no purge, and no code that would reproduce it. Against a laptop column
+that now reads median [range] over 20 purged repetitions, it is the one cell measured a different way.
+
+**What was added.** `colab/cost_gpu.py` gained a fourth phase, `coldstart`, and the knobs to run it alone
+(`PHASES_DEFAULT = "coldstart"`, a few minutes against the full file's 35). Three decisions in it are worth stating:
+
+* **The child is `cost.py`'s own body, phase for phase.** numpy is imported before the clock starts, because the parent's
+  total covers it and a user waits for it too; then TensorFlow and Keras with one intra- and one inter-op thread; then
+  `keras.models.load_model` on the released `WT-SPCAS9.keras`; then one prediction on a single zero row of the model's own
+  input shape. The total is timed from the parent, so interpreter start-up is inside it. Only then do the two machines'
+  numbers mean the same thing.
+* **crisprHAL 2 is measured twice on the same VM**, once with the card visible and once with `CUDA_VISIBLE_DEVICES`
+  emptied, and a FACER-shaped stand-in runs beside them. A T4 figure next to a laptop figure confounds the device with the
+  machine -- a Colab VM has 2 vCPUs against this laptop's 10 -- so the comparison the paper can defend is GPU against CPU
+  *on one machine*, with the laptop column as the third point.
+* **The run cannot report a CPU fallback as the card.** The child asserts that TensorFlow sees a GPU in the card's case and
+  sees none in the control's, and refuses the repetition otherwise. The page cache is dropped before every child where
+  `/proc/sys/vm/drop_caches` allows it (Colab runs as root; macOS does not have it), and whether the drop succeeded is
+  written into the row's own `placement`, so a warm repetition can never be pooled with a cold one.
+
+**Checked here, on the part that does not need a card.** Run on this laptop under `.venv-crisprhal` with the GPU case
+skipped and no purge, six repetitions, the new phase returns crisprHAL 2 at a median **1.883 s** total over the five warm
+ones [1.878, 1.898] -- import 1.540 [1.533, 1.551], load 0.056 [0.055, 0.056], first call 0.095 [0.095, 0.097]. The
+comparison is `cost_coldstart.csv`'s own warm rows for the same model on the same machine, repetitions 2 to 20: total
+1.943 [1.897, 2.069], import 1.590 [1.560, 1.676], load 0.056 [0.054, 0.062], first call 0.095 [0.092, 0.105]. Load and
+first call agree to the third decimal and the totals are 3% apart under a different virtual environment, so the Colab file
+measures what `cost.py --what coldstart` measures; what it has not measured is a GPU. The first repetition of either run is
+the odd one out (2.83 s here, 6.101 s there), which is section 151's point about the page cache, not a new one.
+
+**Measured** (Colab, Tesla T4, 2 vCPU, 20 repetitions per case, `results/cost_gpu_coldstart.csv`; the user: "yes, run it
+in the browser yourself"). Medians with the observed range:
+
+| case | total | import | load | first call |
+| --- | --- | --- | --- | --- |
+| crisprHAL 2 on the T4 | **10.674** [9.652, 13.604] | 6.268 | 1.855 | 0.689 |
+| crisprHAL 2, same VM, card hidden | **8.602** [7.656, 9.067] | 6.396 | 0.347 | 0.497 |
+| FACER-shaped stand-in, same VM | **1.450** [1.391, 2.082] | 1.040 | 0.080 | 0.003 |
+
+**The card makes the cold start worse.** On one machine, with nothing else changed, having the T4 visible costs
+**+2.073 s** -- +1.508 s of it in the load phase, where the CUDA context is created and the weights are placed, +0.192 s in
+the first call, and -0.128 s in the import, which is the same work either way. A GPU does not shorten the wait before the
+first guide is scored; it lengthens it by a quarter, and only pays once enough guides follow.
+
+**The published 9.9 s is not wrong, it is one draw.** It lies inside the measured range but below the median, and the
+median is 10.674. Table 12's GPU cell can now read like its neighbours.
+
+**The purge did not run here, and the rows say so.** Colab's sandbox refuses `/proc/sys/vm/drop_caches`, so every row is
+labelled `warm cache` and none can be pooled with the laptop's purged column. The comparison that is legitimate is against
+`cost_coldstart.csv`'s warm rows, and it is made below.
+
+**What the machine does to the ratio, which is the paper's actual claim.** crisprHAL 2 over FACER is 2.79x on this laptop
+warm, 2.67x on it purged, **5.93x on the VM's 2 vCPUs** and **7.36x on the T4**. The ratio is not machine-invariant: it
+roughly doubles on the slower machine, because TensorFlow's import scales 4.02x from laptop to vCPU (1.590 to 6.396 s)
+while XGBoost's scales 1.77x (0.589 to 1.040 s). Importing is 53-82% of every total, so the model with the heavier import
+is punished hardest by a slow machine. **The laptop number is therefore the conservative one**, and the paper is right to
+quote it: a cloud vCPU, which is where cold start is actually paid, would make FACER's advantage look twice as large.
+
+**Carried into the paper** (the user: "yes, update the cell"). Table 12's GPU cold-start cell was 9.9 and now reads
+10.674 [9.652, 13.604]. It is the only place either live tab states that figure -- the tabs were searched for the old value
+and for every form of "cold start" before the edit -- so no prose went stale with it. Appendix G's provenance line for Table 12 was extended in the same
+pass, on the user's say-so, from four files to five: it now ends "model_size.csv, cost_coldstart_purged.csv and
+cost_gpu_coldstart.csv", so the cell and its source are listed together. Two things remain, and are entry 47 of
+`PAPER_EDITS.md`: the caption does not say that this one cell is warm-cache while the other four are purged, and the
+counterexample -- the card costing 2.073 s rather than saving any -- is in no part of the paper. Both are sentences.
+
+**One caveat on the FACER row.** It is a stand-in of the shipped shape (4,000 trees, 450 columns) fitted on random rows, so
+its file is 6.04 MB (the run's own line, not a column of the csv) against the released model's 10.455 MB. A full-size artifact would add roughly 0.06 s of load, which
+moves 1.450 to about 1.51 and 5.93x to about 5.7x. Nothing here turns on it.
+
+## 152. The GPU cold start comes back warm, and says the card makes startup worse (21 December)
+
+`colab/cost_gpu.py` gained a cold-start phase mirroring `cost.py --purge`: the same three phases, 20 repetitions, the page
+cache dropped before every child where /proc allows it, and crisprHAL 2 measured twice on one VM -- once with the card
+visible, once with `CUDA_VISIBLE_DEVICES` emptied -- so that the device is not confounded with the machine. The child
+asserts TensorFlow can see a GPU in one case and cannot in the other.
+
+**Colab refused the purge.** All 240 rows of `cost_gpu_coldstart.csv` are labelled `warm cache`; the container does not
+permit dropping the page cache. So there is no cold GPU figure, and none is obtainable there. These are warm-process
+numbers, the category the paper stopped using the same day, and they do not go in Table 12's cold-start column.
+
+**What the run does establish, and it is better than the cell.** On one VM, one interpreter, 20 repetitions each,
+crisprHAL 2 starts in **8.602 s** [7.656, 9.067] with the card hidden and **10.674 s** [9.652, 13.604] on the T4: the card
+makes cold start **2.07 s slower**. The cost is device initialisation, which purging cannot reach in any case because it
+is per-process state rather than cache -- the load phase goes 0.347 s to 1.855 s, and the first call 0.497 s to 0.689 s.
+A FACER-shaped reference on the same VM's CPU starts in 1.450 s [1.391, 2.082].
+
+**And it shows why the old cell was never comparable.** Within the VM crisprHAL 2's startup is 5.9x FACER's; on the laptop,
+purged, it is 2.67x. Same software, a ratio differing more than two-fold, because a 2-vCPU VM punishes TensorFlow's import
+far more than the laptop does. A column holding both measures the machine. Entry 46 of `PAPER_EDITS.md`; the cell is
+unchanged pending that decision.
+
+**The cell is now an em dash.** Nobody would choose a card to pay a cold start: the GPU helps training (326.2 s against
+1037.3 s) and nothing else in this table, and the measurement shows it makes startup worse. Pricing it was pricing a
+configuration no user would adopt. The within-VM result goes to the cost appendix, where it answers the objection that a
+GPU would close the startup gap -- it widens it.
+
+**`FACER default` no longer needs measuring.** The report carries tuned FACER alone now, so there is no second FACER row
+whose cold start would need a marginal load rate; the upper bound in section 151, 200x inside the noise, is enough.
+
+**The size file, not the artifact, is what is stale.** `models/facer.ubj` and `model_size.csv`'s `FACER tuned` row agree
+on 4,000 trees and 450 columns -- base (102) + family A (348), so the release is tuned FACER + family A -- and disagree on
+every quantity that depends on the fit: 229,716 nodes against 223,080, 116,858 leaves against 113,540, 10,454,987 bytes
+against 10,229,364. Identical counts would have meant one fit saved twice; different counts mean the size file measured a
+model that was never released, and its `sha256` and `commit` fields for that row are empty, so that fit cannot be
+identified. Regenerating those rows from the released artifact moves Table 12's storage cell to 10.46 MB and the
+discussion's "6% larger" to 8.5%. Entry 45.
+
+## 153. The size file was not stale after all: a correction to section 152 (22 December)
+
+Section 152 and commit `9d56b17` say `model_size.csv` "measured a model that was never released". **That is wrong**, and
+the check that would have caught it was reading `model_size.py`'s own docstring before trusting a byte comparison.
+
+It refits FACER "on the training part of the first fold of a five-fold split with seed 41", and records `n_train = 26853`
+-- exactly 0.8000 of the 33,567 curated guides. The shipped `models/facer.ubj` carries `n_train = 33567` in `facer.json`.
+The two are the same configuration fitted on different amounts of data, so 223,080 nodes against 229,716 and 10,229,364
+bytes against 10,454,987 are what they should be, not a discrepancy. A re-run with the same seed reproduces the row byte
+for byte; regenerating it would have changed nothing. The empty `sha256` and `commit` fields are untidy and were not the
+cause.
+
+**What survives is narrower.** Table 12's FACER row mixes conventions: the storage cell is the fold-fitted model while the
+cold-start cell loads the release. A reader takes a storage column to mean the download, which is 10.46 MB. Entry 45 of
+`PAPER_EDITS.md` sets out the two coherent ways to resolve that and recommends moving storage to the release; the cell is
+unchanged pending that decision, and the qualitative claim is unaffected either way.
+
+## 154. Two sessions, one clone: what collided and what it cost (22 December; the user: "mark the caption about the warm GPU cell")
+
+Three corrections and one unresolved disagreement, all from the same cause -- this session and a parallel one editing the
+same files and the same live document.
+
+**The em dash was deliberate, not a stray keystroke.** Section 152 above says the GPU cold-start cell was found reading
+"—675 [9.652, 13.604]" and infers a later keystroke in the live document. **That inference is wrong.** The other
+session's own section 152 states "The cell is now an em dash" and argues the cell should hold no number: a warm-cache
+median does not belong in a column whose other cells are purged. What was seen was that edit applied incompletely -- "10."
+replaced by an em dash, "675 [9.652, 13.604]" left behind. The diff was read correctly; the motive was guessed, and the
+guess was wrong. **A diff shows what changed, never why.**
+
+**The cell has now been edited in opposite directions by the two sessions.** This one set it to the measured median on the
+user's instruction; the other blanked it on its own argument. It currently holds **10.674 [9.652, 13.604]**. Which is
+right is the authors' call, and entry 49 of `PAPER_EDITS.md` states both cases rather than settling it.
+
+**The median is a tie, and three roundings of it disagree.** The 20 T4 totals have central observations 10.663 and 10.686,
+so the median is exactly 10.6745. `f"{m:.3f}"` renders that 10.675, while `round(m, 3)` and pandas' `.round(3)` both give
+10.674. This section and the Doc cell said 10.675 and now say **10.674**, which is what the run's own printed summary
+shows and therefore what a reader re-running it sees; the other session's section already said 10.674, so the two agree
+again. The same tie sits under the card-hidden total, 8.6015, now written **8.602**. The card's cost, 2.073 s, is the
+difference of the two exact medians and is unaffected. Commit `88bfbd1`'s message still says 10.675 and cannot be
+rewritten; this paragraph is the correction.
+
+**The audit could not have caught it**, which is the part worth keeping. `chk` compares `round(got, dp) == round(want, dp)`,
+so a value sitting on a rounding boundary passes against either neighbour: 10.675 and 10.674 both round to the same thing
+under that test. **A tolerance test hides exactly the disagreement it is meant to find when the quantity is a tie.** Where
+a figure is a median of an even sample, pin the two central observations as well, or quote one digit fewer.
+
+**`PAPER_EDITS.md` lost two entries to a stale-copy overwrite.** Entries 46 and 47, written here on 21 December, were gone
+by the next read: the other session rewrote the file from a copy that predated them. They are restored as **48** and
+**49**, under free numbers because that session's section 152 already refers to an entry 46 of its own. Nothing was lost
+permanently -- both were still in this session -- but nothing in the file said they had ever existed. **Append-only
+writing protects your own additions and does nothing about someone else rewriting the whole file.**
+
+**Both sections are numbered 152.** This one and the other session's, written independently about the same measurement;
+its section 153 corrects its own 152. Renumbering someone else's section is not this session's call, and renumbering this
+one would break the entries that cite it, so they stand as a pair, and this section is 154.
+
+## 155. The electron trick and the quantum tables are two different mechanisms, checked against the matrix (22 December; the user asked whether a claim is true)
+
+The claim put to this session: *"'Look at no. of electrons' only decodes the 20-mer. The 316 QCT columns come from
+k-mer lookup tables."* **Both halves are true**, and both were re-checked against `data/interim/qct_columns.csv` rather
+than against the docstrings that assert them.
+
+**The decode.** The 20 `p{i}monomer.No.electronsraw` columns take exactly four values over all 13,880 rows -- 42, 48, 50,
+56, the valence-electron counts of C, T, A and G -- so each position inverts to a base and the output is the 20-mer,
+nothing else. 13,879 of the 13,880 rows decode completely; one has a missing monomer value and is flagged rather than
+guessed. The reason it works is that this column is **injective over the four bases**, and most are not: `basepair.
+No.electronsraw` is 98.0 for all four, `basepair.Hbond.energyraw` takes two values. Of the five units only the two
+monomer descriptors separate all four bases, so the electron column is not a general key, it is the one that happens to
+invert.
+
+**The tables.** The 316 columns are 5 molecular units x their descriptors x their positions:
+basepair 3 x 20 = 60, monomer 2 x 20 = 40, dimer 4 x 19 = 76, trimer 4 x 18 = 72, tetramer 4 x 17 = 68. Each descriptor
+is one lookup keyed by the k-mer at that position -- 4, 16, 64 or 256 keys -- which is 1,364 stored values in
+`qct_lookup_tables.json`. **Regenerating all 316 columns from those tables for the 13,879 decoded guides reproduces the
+published matrix in every cell**: 188 columns bit-for-bit and the other 128 to within 5e-7, which is the tables' own
+6-decimal storage against the matrix's 8. So the two mechanisms are disjoint: the electron columns give the sequence,
+the tables give the descriptors, and the electron columns are themselves 20 of the 316.
+
+**An off-by-one found on the way, and corrected.** `decode_v_columns.py` opened "Work out what the 5,888 `V####` columns
+are" and repeated 5,888 as the column count. The matrix holds **5,887** V columns; 5,888 is the one-hot candidate space
+(80 + 304 + 1152 + 4352), one of which never appears. Every other document already said 5,887 -- `README.md`,
+`CODE_MAP.md`'s prose, `PROGRESS_REPORT.md`, `results/RESULTS.md`, and `report_checks_R1` pins it -- so this was one
+file's docstring against the rest of the project. Fixed there; `CODE_MAP.md`'s generated row still quotes the old first
+line and will correct itself the next time the map is regenerated, which is the other session's file today.

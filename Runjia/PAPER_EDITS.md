@@ -734,3 +734,101 @@ search cohort under the WT screen's labels"), and if the TevSaCas9 screen is tak
 appears on two screens rather than one. Neither change touches Table S11.
 
 **Why it is marked rather than fixed:** it is a sentence, not a cell.
+
+### 45. Table 12's storage column and its cold-start column describe different artifacts (21 December)
+
+**What is wrong.** The storage column prints **10.23 MB** for FACER tuned, which is `model_size.csv`'s `FACER tuned`
+(10.229 MB). The cold-start column is measured by loading `models/facer.ubj`, which is **10.455 MB**. These are not the
+same file, and they differ by 0.226 MB. One row of the table therefore prices the startup of one artifact and the disk
+footprint of another, with no note that they differ.
+
+**Why it matters.** The two columns are read together -- the discussion sentence already pairs them ("its model file is 6%
+larger") -- so a reader takes them to be the same model. It also leaves open which artifact is the published one: the
+paper's claim about storage is a claim about what a user downloads.
+
+**Corrected on 22 December: the size file is not stale, and the first diagnosis here was wrong.** `model_size.py` refits
+FACER "on the training part of the first fold of a five-fold split with seed 41" -- its own docstring -- and records
+`n_train = 26853`, which is exactly 0.8000 of the cohort. The shipped `models/facer.ubj` carries `n_train = 33567` in its
+sidecar `facer.json`: the whole curated cohort, base columns + 348 flank columns. So the two objects are
+
+| | n_train | nodes | bytes |
+|---|---|---|---|
+| `model_size.csv`, FACER tuned | 26,853 (one fold) | 223,080 | 10,229,364 |
+| shipped `facer.ubj` | 33,567 (whole cohort) | 229,716 | 10,454,987 |
+
+the same configuration on different amounts of data, which is why the node counts differ and differ in the direction they
+should. Nothing needs regenerating: a re-run with seed 41 reproduces 10,229,364 exactly. The `sha256` and `commit` fields
+being empty is untidy but not the cause.
+
+**The real defect is narrower, and it is a mixed convention inside one row.** Table 12's storage cell for FACER tuned is
+the fold-fitted model (10.23 MB) while its cold-start cell is measured by loading the *released* model (10.455 MB). A
+reader takes "Model storage size" to mean the file they download, which is 10.46 MB, not 10.23.
+
+**What it can be changed to -- a choice, not a fix.**
+  1. **Storage becomes 10.46 MB**, so storage and cold start both describe the release, and the discussion's "6% larger"
+     becomes 8.5% against crisprHAL 2's 9.63 MB. Training time stays a fold, which is consistent: that column prices a
+     process, the other two describe an artifact. Cost: the pre-filter row's 10.59 MB is also a fold figure, so the
+     like-for-like pre-filter comparison (10.229 -> 10.595, +0.366 MB) would have to be read in the appendix rather than
+     off the table, where 10.46 against 10.59 understates it.
+  2. **Storage stays 10.23 MB**, the whole table stays a fold-based comparison, the pre-filter pair keeps its meaning,
+     and the caption states that the storage column is the fold-fitted model while cold start loads the release.
+
+Option 1 is recommended: a storage column that does not state the download size is the likelier thing for a reader to be
+misled by, and the pre-filter comparison is an appendix argument already. Either way the qualitative claim is unchanged --
+FACER's file is slightly larger than crisprHAL 2's.
+
+### Entry 48 -- the Discussion generalises the library result past the cohort it was measured on (one ♄, 21 December)
+
+*Written on 21 December as entry 46 and lost when this file was overwritten from a stale copy on 22 December; restored
+here under a free number, because the other session's section 152 already refers to an entry 46 of its own.*
+
+<!-- quoted:begin -->
+> The comparable performance of alternative gradient boosting implementations suggests that the effectiveness of FACER's
+> feature representation is not restricted to XGBoost.
+<!-- quoted:end -->
+
+**On the folds of Table 11 the sentence is right** -- 0.7236, 0.7237 and 0.7243 for the three tuned arms, intervals
+overlapping -- and nothing here touches that table. The objection is to the generalisation.
+
+* **For LightGBM it holds everywhere it was measured**: +0.0006 on our own folds, -0.0017 on the full eSpCas9 split,
+  -0.0007 on the TevSaCas9 screen.
+* **For CatBoost it holds on this cohort and fails off it**: 0.0026 [0.0010, 0.0043] behind on eSpCas9 and 0.0104
+  [0.0085, 0.0122] behind on TevSaCas9 with family A -- the two screens no search was scored against -- while the one
+  protocol where it leads, at +0.0015, is the fold set its own search was scored on.
+* **The conclusion drawn from it does not need it**: family A is worth +0.0700 on a screen in a different nuclease, an
+  order above every library gap here.
+
+**Suggested:** name the two libraries separately, or restrict the sentence to Table 11's folds.
+
+**Why it is marked rather than fixed:** it is a sentence, not a cell.
+
+### Entry 49 -- Table 12's GPU cold start: measured, and now contested (22 December)
+
+*Written on 21 December as entry 47 and lost in the same overwrite.*
+
+The cell held 9.9, one repetition from a Colab session of 8 November whose script no longer exists. It has been measured
+on the same protocol as the rest of the column (`results/cost_gpu_coldstart.csv`, 20 repetitions): **10.674**
+[9.652, 13.604]. **Done since:** the cell was set to that on the user's instruction, and Appendix G's provenance line for
+Table 12 now names `cost_gpu_coldstart.csv` beside `cost_coldstart_purged.csv`.
+
+**Two things are still open.**
+
+* **Whether the cell should hold a number at all.** The other session's section 152 argues it should be an em dash:
+  Colab refuses the page-cache drop, so this one cell is a warm-cache median in a column whose other four cells are
+  purged, and a GPU is a configuration nobody adopts to pay a cold start. The counter-argument is that the row exists and
+  a reader will otherwise assume the GPU figure is unknown rather than measured. **This is the authors' call and the two
+  sessions have edited the cell in opposite directions; it currently holds the number.**
+* **The counterexample is in no part of the paper.** Hiding the card on the same VM gives 8.602 [7.656, 9.067], so the T4
+  *costs* 2.073 s of startup rather than saving any. If a GPU is offered anywhere as the remedy for crisprHAL 2's cost,
+  this is the measured answer for the startup half of it.
+
+**Marked:** the note under Table 12 carries two ♄ since 22 December, one per defective sentence -- the first for the
+conditions sentence, which says nothing about the cold-start column or about this cell being warm while the others are
+purged, and the second before the frozen-baseline sentence, which previously shared the paragraph-leading mark.
+
+**Settled, 22 December** (the user: "i think it is a good enough argument that people don't do coldstart on gpu"). The
+cell is an **em dash**. The measured median stays in `results/cost_gpu_coldstart.csv` and in the extension log, and the
+within-VM comparison -- the card costing 2.073 s rather than saving any -- is the part worth placing, in the cost
+appendix rather than in this column. **One consequence to tidy with that move:** Appendix G's provenance line for
+Table 12 now names `cost_gpu_coldstart.csv`, added before the cell was blanked, and no cell of Table 12 comes from that
+file any more. It should follow the number to wherever the within-VM result is written up.
