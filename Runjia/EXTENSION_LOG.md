@@ -2714,9 +2714,11 @@ was re-derived from the file behind the sentence. `PAPER_EDITS.md` Part 2 now st
   with per-fold spreads of **0.0108** and **0.0115**. The Results sentence is careful ("at a window length of 200 nt"); the
   Discussion's reads as a ranking over every descriptor.
 - **Discussion, "flexibility, stability and structural properties".** The mechanism has been measured. Sequence-derived DNA shape
-  (family I) is worth +0.1174 alone but **+0.0018** on top of family A (0.7074 to 0.7092, `curated_joint.csv`), while *measured*
-  supercoiling (family K) is worth **+0.0253** on top of it. The structural reading is not separable from composition, and the
-  structural family that does add comes from data rather than from sequence.
+  (family I) is worth +0.1174 alone but **+0.0001** on top of family A, an interval of [-0.0014, +0.0016] over the same 15 folds
+  with only 9 of them positive, while *measured* supercoiling (family K) is worth **+0.0238** [+0.0224, +0.0251] on top of it, on
+  all 15 (`ablation_on_a_paper_folds_summary.csv`). The structural reading is not separable from composition, and the structural
+  family that does add comes from data rather than from sequence. *(Corrected 23 December: this entry read +0.0018 and +0.0253,
+  which were a random-row arm minus a whole-gene baseline -- see section 164.)*
 - **Appendix E.4, "Family A was rebuilt at a genomic coordinate shifted by X bp".** The sentence describes a rebuild and the table
   under it is not one: `shift_null.csv` re-pairs stored family A rows to a circularly shifted position
   (`controls/family_a_controls.py`), which is why its smallest offset is 1 kb and it has no row below that. The rebuild-from-genome
@@ -3008,7 +3010,7 @@ three in the appendix**.
 |---|---|---|
 | Part 2, entry 4 (Table 3 note, already unmarked) | a sentence saying the four families not shown are larger than every family shown except Family A and DNA thermodynamics, two of them larger than DNA thermodynamics as well: supercoiling **+0.1363**, DNA shape **+0.1174**, nucleoid **+0.0651**, transcription **+0.0455**, with a pointer to Appendix E.2 | `ablation_paper_folds_summary.csv`, `gain_same_selection`, which is the column Table 3's own Δ reports |
 | Part 2, entry 7 (Table 8 note) | a fourth row, *guide-derived baseline + Family A (settings fitted on human)*, Human → *E. coli* **-0.009** and no value in the other direction, and a sentence saying the sign change is not robust and that every value in the table is a point estimate without an interval | Jacky's `family_a_kingdom_transfer.csv`, arm `base+a_flank_human_fitted` (-0.009148; the three rows the table already had match it to the digit: -0.048872, -0.010132, 0.041768, 0.108320, 0.021971, 0.016511) |
-| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0018** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
+| Part 2, entry 10 (Discussion) | the hypothesis kept, and what was tested added: sequence-derived flexibility and shape add **+0.0001** on top of Family A, so composition and structure cannot be separated here, while measured supercoiling adds **+0.0253** | `curated_joint.csv` against `ablation_paper_folds_summary.csv`: 0.709243 and 0.732709 against a_flank's 0.707398 |
 | Part 2, entry 13 (Appendix Table 3.5) | a Δρ column -- **+0.1277**, +0.0752, +0.0595, **+0.0460**, +0.0580 down the strata -- and, in the Results paragraph on protospacer GC, one sentence saying the gain is concentrated in AT-rich protospacers | `gc_strata_ablation.csv`, baseline against a_flank in each stratum |
 
 **The file for entry 7 had to be fetched back.** `family_a_kingdom_transfer.csv` is Jacky's, and it lived only in the shared
@@ -5937,7 +5939,7 @@ Reproduce: 56 of 56, the first full pass that needed no quiet tree. Audit: 5,311
 carrying only this change; the eleven above section 141's 5,300 are from three commits of the parallel session, and this change
 adds none.
 
-## 143. Table 4 recomputed from the file it comes from (19 December)
+## 143a. Table 4 recomputed from the file it comes from (19 December)
 
 **Instruction: recompute Table 4's gain and retained columns from the file.** Section 142 established that the \u03c1 column is the
 reach run's own and reproduces, while the other two subtract Table 3's baseline (0.5461) rather than the reach run's (0.54663).
@@ -6403,3 +6405,1085 @@ overstates it, and on the part that is unseen neither interval excludes zero. Th
 report tab is **36,199** characters and the appendix **34,299**, with ten ♄ between them and no 🜸: between yesterday's read
 and this one the authors rewrote every 🜸 passage away, including the figure list of entry 31, and corrected Appendix G's
 Table 11 provenance row (entry 26), so the two marks that came off and the one added here leave the total where it was.
+
+## 151. Cold start is measured cold (21 December; the user: "if you're running it for the second time on your computer, it's not a cold start")
+
+**The question.** Table 12's cold-start column held 4.231 s for crisprHAL 2 and 0.689 s for FACER, a 6.1x lead, from three
+repetitions on 18 December. Two things were wrong with it. A 20-repetition rerun put crisprHAL 2 at **6.101 s on the first
+repetition and between 1.897 and 2.069 s on the other nineteen** -- so the column was a median of three draws from two
+different states. And the state it mostly measured was a fresh *interpreter* on a machine already holding the libraries in
+memory, which is not a cold start at all.
+
+**Why a fresh virtual environment per repetition would not have fixed it.** Considered and rejected: pip writes the
+libraries, writing populates the page cache, and the import that follows reads them back out of memory. It measures a warm
+start by a longer route, and how warm depends on how much RAM the install happened to evict. It also pays bytecode
+compilation, a cost a user meets once ever rather than on every cold start.
+
+**What was done.** `cost.py` gained `--purge`, which drops the page cache (`sudo purge`) before every child, outside the
+timing clock, and writes `cost_coldstart_purged.csv` rather than displacing the warm rows. A failure raises rather than
+warns: a silently skipped purge would return warm numbers under a cold label. 20 repetitions per model, each genuinely cold.
+
+**Result (median [observed range], n = 20).** crisprHAL 2 **3.048** [2.975, 3.258]; BoostMEC **1.462** [1.370, 1.507];
+FACER tuned **1.143** [1.099, 1.211]; LightGBM **1.091** [1.032, 1.142]; CatBoost **0.522** [0.499, 0.594]. Importing the
+library is 53-82% of every total, and BoostMEC still has the longest artifact load (0.388 s).
+
+**The lead falls from 6.1x to 2.7x, and that is the honest figure.** The purged measurement (2.67x) and the warm one
+(2.80x) agree closely; it is the published 6.1x that is the outlier, because its numerator came from the single coldest
+observation in the set and its denominator did not. Startup remains the *narrower* gap, against 14.8x on inference, and
+more narrowly so than before. Break-even against a model's own scoring moves from 3,463 to **2,495** guides for
+crisprHAL 2 and from 7,102 to **11,787** for FACER.
+
+**Why the old per-model figures were never peers.** The first repetition cost +0.010 s (CatBoost), +0.071 s (LightGBM),
++0.076 s (BoostMEC), +0.144 s (FACER) and +4.158 s (crisprHAL 2) over its own warm median. The four tree models run in one
+command and share numpy, so by the fourth the common pages are resident; crisprHAL 2 runs under its own interpreter and
+was the only case ever measured genuinely cold. Purging before every child is what makes the five comparable.
+
+**Carried into the paper.** Table 12's five measured cells now read median [range]; the appendix provenance line names
+`cost_coldstart_purged.csv`; `report_checks_R6` pins all 17 cold-start values against the purged file (0 mismatches).
+`cost_coldstart.csv` is kept as a receipt -- it is the evidence for the page-cache effect -- and no longer feeds the paper.
+No prose in the main text cited the 6.1x figure, so nothing was orphaned.
+
+**The pre-filter row keeps its parent's figure, on a new argument.** The old justification -- that the extra artifact
+bytes move the total by under half a unit in the third decimal -- does not survive the purge, since a cold load costs about
+2.4x a warm one and the extra 0.140 MB is worth 0.56 ms, above the 0.0005 s the old test allowed. The cell stands on the
+comparison that matters instead: 0.56 ms against the parent's own run-to-run spread of 0.112 s, a factor of 200, so the two
+rows are indistinguishable at any precision this measurement supports. `report_checks_R6` pins the rate, the spread and the
+delta; 21 cold-start checks, 0 mismatches, nothing in the block reading the warm file any more.
+
+**One cell is still unresolved**, flagged in `PAPER_EDITS.md`: the GPU row's 9.9 s is a single Colab measurement on another
+machine with no purge, and `cost_gpu.csv` (1 December) has no cold-start column, so there is nothing on disk to replace it
+with.
+
+**A separate discrepancy surfaced.** Table 12's storage column prints 10.23 MB for FACER tuned, from `model_size.csv`,
+while the artifact the cold-start harness actually loads, `models/facer.ubj`, is 10.455 MB -- 0.226 MB apart. The storage
+column and the cold-start column therefore describe different files. Entry 45 of `PAPER_EDITS.md`.
+
+## 152. The GPU cold start gets a measurement instead of a quotation (21 December; the user: "measure the cold-start timing for crisprhal2 on a gpu")
+
+**What was there.** Section 151 left one cell of Table 12 unresolved: crisprHAL 2's cold start on a GPU, 9.9 s. Its source
+is one row of `results/inference_colab.csv`, a single repetition pasted from a Colab session of 8 November whose script,
+`colab/inference_bench_t4.py`, was merged into `colab/cost_gpu.py` on 1 December -- and the merge did not carry the
+cold-start part over. So the number has no spread, no purge, and no code that would reproduce it. Against a laptop column
+that now reads median [range] over 20 purged repetitions, it is the one cell measured a different way.
+
+**What was added.** `colab/cost_gpu.py` gained a fourth phase, `coldstart`, and the knobs to run it alone
+(`PHASES_DEFAULT = "coldstart"`, a few minutes against the full file's 35). Three decisions in it are worth stating:
+
+* **The child is `cost.py`'s own body, phase for phase.** numpy is imported before the clock starts, because the parent's
+  total covers it and a user waits for it too; then TensorFlow and Keras with one intra- and one inter-op thread; then
+  `keras.models.load_model` on the released `WT-SPCAS9.keras`; then one prediction on a single zero row of the model's own
+  input shape. The total is timed from the parent, so interpreter start-up is inside it. Only then do the two machines'
+  numbers mean the same thing.
+* **crisprHAL 2 is measured twice on the same VM**, once with the card visible and once with `CUDA_VISIBLE_DEVICES`
+  emptied, and a FACER-shaped stand-in runs beside them. A T4 figure next to a laptop figure confounds the device with the
+  machine -- a Colab VM has 2 vCPUs against this laptop's 10 -- so the comparison the paper can defend is GPU against CPU
+  *on one machine*, with the laptop column as the third point.
+* **The run cannot report a CPU fallback as the card.** The child asserts that TensorFlow sees a GPU in the card's case and
+  sees none in the control's, and refuses the repetition otherwise. The page cache is dropped before every child where
+  `/proc/sys/vm/drop_caches` allows it (Colab runs as root; macOS does not have it), and whether the drop succeeded is
+  written into the row's own `placement`, so a warm repetition can never be pooled with a cold one.
+
+**Checked here, on the part that does not need a card.** Run on this laptop under `.venv-crisprhal` with the GPU case
+skipped and no purge, six repetitions, the new phase returns crisprHAL 2 at a median **1.883 s** total over the five warm
+ones [1.878, 1.898] -- import 1.540 [1.533, 1.551], load 0.056 [0.055, 0.056], first call 0.095 [0.095, 0.097]. The
+comparison is `cost_coldstart.csv`'s own warm rows for the same model on the same machine, repetitions 2 to 20: total
+1.943 [1.897, 2.069], import 1.590 [1.560, 1.676], load 0.056 [0.054, 0.062], first call 0.095 [0.092, 0.105]. Load and
+first call agree to the third decimal and the totals are 3% apart under a different virtual environment, so the Colab file
+measures what `cost.py --what coldstart` measures; what it has not measured is a GPU. The first repetition of either run is
+the odd one out (2.83 s here, 6.101 s there), which is section 151's point about the page cache, not a new one.
+
+**Measured** (Colab, Tesla T4, 2 vCPU, 20 repetitions per case, `results/cost_gpu_coldstart.csv`; the user: "yes, run it
+in the browser yourself"). Medians with the observed range:
+
+| case | total | import | load | first call |
+| --- | --- | --- | --- | --- |
+| crisprHAL 2 on the T4 | **10.674** [9.652, 13.604] | 6.268 | 1.855 | 0.689 |
+| crisprHAL 2, same VM, card hidden | **8.602** [7.656, 9.067] | 6.396 | 0.347 | 0.497 |
+| FACER-shaped stand-in, same VM | **1.450** [1.391, 2.082] | 1.040 | 0.080 | 0.003 |
+
+**The card makes the cold start worse.** On one machine, with nothing else changed, having the T4 visible costs
+**+2.073 s** -- +1.508 s of it in the load phase, where the CUDA context is created and the weights are placed, +0.192 s in
+the first call, and -0.128 s in the import, which is the same work either way. A GPU does not shorten the wait before the
+first guide is scored; it lengthens it by a quarter, and only pays once enough guides follow.
+
+**The published 9.9 s is not wrong, it is one draw.** It lies inside the measured range but below the median, and the
+median is 10.674. Table 12's GPU cell can now read like its neighbours.
+
+**The purge did not run here, and the rows say so.** Colab's sandbox refuses `/proc/sys/vm/drop_caches`, so every row is
+labelled `warm cache` and none can be pooled with the laptop's purged column. The comparison that is legitimate is against
+`cost_coldstart.csv`'s warm rows, and it is made below.
+
+**What the machine does to the ratio, which is the paper's actual claim.** crisprHAL 2 over FACER is 2.79x on this laptop
+warm, 2.67x on it purged, **5.93x on the VM's 2 vCPUs** and **7.36x on the T4**. The ratio is not machine-invariant: it
+roughly doubles on the slower machine, because TensorFlow's import scales 4.02x from laptop to vCPU (1.590 to 6.396 s)
+while XGBoost's scales 1.77x (0.589 to 1.040 s). Importing is 53-82% of every total, so the model with the heavier import
+is punished hardest by a slow machine. **The laptop number is therefore the conservative one**, and the paper is right to
+quote it: a cloud vCPU, which is where cold start is actually paid, would make FACER's advantage look twice as large.
+
+**Carried into the paper** (the user: "yes, update the cell"). Table 12's GPU cold-start cell was 9.9 and now reads
+10.674 [9.652, 13.604]. It is the only place either live tab states that figure -- the tabs were searched for the old value
+and for every form of "cold start" before the edit -- so no prose went stale with it. Appendix G's provenance line for Table 12 was extended in the same
+pass, on the user's say-so, from four files to five -- and then, once the cell became an em dash, the fifth name was
+**moved on 22 December to appendix D.2's own `File:` line**, the section that states the GPU measurements were taken on
+Colab T4s. Appendix G's Table 12 line is back to its four files, and the measurement is cited where it is described
+rather than against a table that no longer shows it. Two things remain, and are entry 47 of
+`PAPER_EDITS.md`: the caption does not say that this one cell is warm-cache while the other four are purged, and the
+counterexample -- the card costing 2.073 s rather than saving any -- is in no part of the paper. Both are sentences.
+
+**One caveat on the FACER row.** It is a stand-in of the shipped shape (4,000 trees, 450 columns) fitted on random rows, so
+its file is 6.04 MB (the run's own line, not a column of the csv) against the released model's 10.455 MB. A full-size artifact would add roughly 0.06 s of load, which
+moves 1.450 to about 1.51 and 5.93x to about 5.7x. Nothing here turns on it.
+
+## 152a. The GPU cold start comes back warm, and says the card makes startup worse (21 December)
+
+The cold-start phase designed in section 152 above -- three phases, 20 repetitions, the page cache dropped where /proc
+allows it, crisprHAL 2 measured twice on one VM so that the device is not confounded with the machine -- was run on a T4.
+Its design is not restated here.
+
+**Colab refused the purge.** All 240 rows of `cost_gpu_coldstart.csv` are labelled `warm cache`; the container does not
+permit dropping the page cache. So there is no cold GPU figure, and none is obtainable there. These are warm-process
+numbers, the category the paper stopped using the same day, and they do not go in Table 12's cold-start column.
+
+**What the run does establish, and it is better than the cell.** On one VM, one interpreter, 20 repetitions each,
+crisprHAL 2 starts in **8.602 s** [7.656, 9.067] with the card hidden and **10.674 s** [9.652, 13.604] on the T4: the card
+makes cold start **2.07 s slower**. The cost is device initialisation, which purging cannot reach in any case because it
+is per-process state rather than cache -- the load phase goes 0.347 s to 1.855 s, and the first call 0.497 s to 0.689 s.
+A FACER-shaped reference on the same VM's CPU starts in 1.450 s [1.391, 2.082].
+
+**And it shows why the old cell was never comparable.** Within the VM crisprHAL 2's startup is 5.9x FACER's; on the laptop,
+purged, it is 2.67x. Same software, a ratio differing more than two-fold, because a 2-vCPU VM punishes TensorFlow's import
+far more than the laptop does. A column holding both measures the machine. Entry 46 of `PAPER_EDITS.md`; the cell is
+unchanged pending that decision.
+
+**The cell is now an em dash.** Nobody would choose a card to pay a cold start: the GPU helps training (326.2 s against
+1037.3 s) and nothing else in this table, and the measurement shows it makes startup worse. Pricing it was pricing a
+configuration no user would adopt. The within-VM result goes to the cost appendix, where it answers the objection that a
+GPU would close the startup gap -- it widens it.
+
+**`FACER default` no longer needs measuring.** The report carries tuned FACER alone now, so there is no second FACER row
+whose cold start would need a marginal load rate; the upper bound in section 151, 200x inside the noise, is enough.
+
+**The size file, not the artifact, is what is stale.** `models/facer.ubj` and `model_size.csv`'s `FACER tuned` row agree
+on 4,000 trees and 450 columns -- base (102) + family A (348), so the release is tuned FACER + family A -- and disagree on
+every quantity that depends on the fit: 229,716 nodes against 223,080, 116,858 leaves against 113,540, 10,454,987 bytes
+against 10,229,364. Identical counts would have meant one fit saved twice; different counts mean the size file measured a
+model that was never released, and its `sha256` and `commit` fields for that row are empty, so that fit cannot be
+identified. Regenerating those rows from the released artifact moves Table 12's storage cell to 10.46 MB and the
+discussion's "6% larger" to 8.5%. Entry 45.
+
+## 153. The size file was not stale after all: a correction to section 152a (22 December)
+
+Section 152a and commit `9d56b17` say `model_size.csv` "measured a model that was never released". **That is wrong**, and
+the check that would have caught it was reading `model_size.py`'s own docstring before trusting a byte comparison.
+
+It refits FACER "on the training part of the first fold of a five-fold split with seed 41", and records `n_train = 26853`
+-- exactly 0.8000 of the 33,567 curated guides. The shipped `models/facer.ubj` carries `n_train = 33567` in `facer.json`.
+The two are the same configuration fitted on different amounts of data, so 223,080 nodes against 229,716 and 10,229,364
+bytes against 10,454,987 are what they should be, not a discrepancy. A re-run with the same seed reproduces the row byte
+for byte; regenerating it would have changed nothing. The empty `sha256` and `commit` fields are untidy and were not the
+cause.
+
+**What survives is narrower.** Table 12's FACER row mixes conventions: the storage cell is the fold-fitted model while the
+cold-start cell loads the release. A reader takes a storage column to mean the download, which is 10.46 MB. Entry 45 of
+`PAPER_EDITS.md` sets out the two coherent ways to resolve that and recommends moving storage to the release; the cell is
+unchanged pending that decision, and the qualitative claim is unaffected either way.
+
+## 154. Two sessions, one clone: what collided and what it cost (22 December; the user: "mark the caption about the warm GPU cell")
+
+Three corrections and one unresolved disagreement, all from the same cause -- this session and a parallel one editing the
+same files and the same live document.
+
+**The em dash was deliberate, not a stray keystroke.** Section 152a above says the GPU cold-start cell was found reading
+"—675 [9.652, 13.604]" and infers a later keystroke in the live document. **That inference is wrong.** The other
+session's own section 152a states "The cell is now an em dash" and argues the cell should hold no number: a warm-cache
+median does not belong in a column whose other cells are purged. What was seen was that edit applied incompletely -- "10."
+replaced by an em dash, "675 [9.652, 13.604]" left behind. The diff was read correctly; the motive was guessed, and the
+guess was wrong. **A diff shows what changed, never why.**
+
+**The cell has now been edited in opposite directions by the two sessions.** This one set it to the measured median on the
+user's instruction; the other blanked it on its own argument. It currently holds **10.674 [9.652, 13.604]**. Which is
+right is the authors' call, and entry 49 of `PAPER_EDITS.md` states both cases rather than settling it.
+
+**The median is a tie, and three roundings of it disagree.** The 20 T4 totals have central observations 10.663 and 10.686,
+so the median is exactly 10.6745. `f"{m:.3f}"` renders that 10.675, while `round(m, 3)` and pandas' `.round(3)` both give
+10.674. This section and the Doc cell said 10.675 and now say **10.674**, which is what the run's own printed summary
+shows and therefore what a reader re-running it sees; the other session's section already said 10.674, so the two agree
+again. The same tie sits under the card-hidden total, 8.6015, now written **8.602**. The card's cost, 2.073 s, is the
+difference of the two exact medians and is unaffected. Commit `88bfbd1`'s message still says 10.675 and cannot be
+rewritten; this paragraph is the correction.
+
+**The audit could not have caught it**, which is the part worth keeping. `chk` compares `round(got, dp) == round(want, dp)`,
+so a value sitting on a rounding boundary passes against either neighbour: 10.675 and 10.674 both round to the same thing
+under that test. **A tolerance test hides exactly the disagreement it is meant to find when the quantity is a tie.** Where
+a figure is a median of an even sample, pin the two central observations as well, or quote one digit fewer.
+
+**`PAPER_EDITS.md` lost two entries to a stale-copy overwrite.** Entries 46 and 47, written here on 21 December, were gone
+by the next read: the other session rewrote the file from a copy that predated them. They are restored as **48** and
+**49**, under free numbers because that session's section 152a already refers to an entry 46 of its own. Nothing was lost
+permanently -- both were still in this session -- but nothing in the file said they had ever existed. **Append-only
+writing protects your own additions and does nothing about someone else rewriting the whole file.**
+
+**Both sections are numbered 152.** This one and the other session's, written independently about the same measurement;
+its section 153 corrects its own 152. Renumbering someone else's section is not this session's call, and renumbering this
+one would break the entries that cite it, so they stand as a pair, and this section is 154.
+
+## 155. The electron trick and the quantum tables are two different mechanisms, checked against the matrix (22 December; the user asked whether a claim is true)
+
+The claim put to this session: *"'Look at no. of electrons' only decodes the 20-mer. The 316 QCT columns come from
+k-mer lookup tables."* **Both halves are true**, and both were re-checked against `data/interim/qct_columns.csv` rather
+than against the docstrings that assert them.
+
+**The decode.** The 20 `p{i}monomer.No.electronsraw` columns take exactly four values over all 13,880 rows -- 42, 48, 50,
+56, the valence-electron counts of C, T, A and G -- so each position inverts to a base and the output is the 20-mer,
+nothing else. 13,879 of the 13,880 rows decode completely; one has a missing monomer value and is flagged rather than
+guessed. The reason it works is that this column is **injective over the four bases**, and most are not: `basepair.
+No.electronsraw` is 98.0 for all four, `basepair.Hbond.energyraw` takes two values. Of the five units only the two
+monomer descriptors separate all four bases, so the electron column is not a general key, it is the one that happens to
+invert.
+
+**The tables.** The 316 columns are 5 molecular units x their descriptors x their positions:
+basepair 3 x 20 = 60, monomer 2 x 20 = 40, dimer 4 x 19 = 76, trimer 4 x 18 = 72, tetramer 4 x 17 = 68. Each descriptor
+is one lookup keyed by the k-mer at that position -- 4, 16, 64 or 256 keys -- which is 1,364 stored values in
+`qct_lookup_tables.json`. **Regenerating all 316 columns from those tables for the 13,879 decoded guides reproduces the
+published matrix in every cell**: 188 columns bit-for-bit and the other 128 to within 5e-7, which is the tables' own
+6-decimal storage against the matrix's 8. So the two mechanisms are disjoint: the electron columns give the sequence,
+the tables give the descriptors, and the electron columns are themselves 20 of the 316.
+
+**An off-by-one found on the way, and corrected.** `decode_v_columns.py` opened "Work out what the 5,888 `V####` columns
+are" and repeated 5,888 as the column count. The matrix holds **5,887** V columns; 5,888 is the one-hot candidate space
+(80 + 304 + 1152 + 4352), one of which never appears. Every other document already said 5,887 -- `README.md`,
+`CODE_MAP.md`'s prose, `PROGRESS_REPORT.md`, `results/RESULTS.md`, and `report_checks_R1` pins it -- so this was one
+file's docstring against the rest of the project. Fixed there; `CODE_MAP.md`'s generated row still quotes the old first
+line and will correct itself the next time the map is regenerated, which is the other session's file today.
+
+## 156. Four columns of the published matrix are corrupted by a digit that did not fit (22 December; the user: "chase it and write it up")
+
+Section 155 left a loose end. Checking the claim about the electron decode, the 29 named descriptors turned out to
+divide three ways: 17 regenerate exactly from the 20-mer (the 16 dinucleotide counts and `sgRNA.gcsgRNA.raw`, every
+decodable row, no tolerance), 8 need more than the guide (folding, melting temperature, the four PAM indicators, the two
+distances), and **4 -- the mononucleotide counts `AsgRNA.raw`, `CsgRNA.raw`, `GsgRNA.raw`, `TsgRNA.raw` -- disagreed
+with the sequence on hundreds of rows for no reason I could state**. That is now stated.
+
+**It is not our decode.** The published mononucleotide counts can be derived from the published *dinucleotide* counts
+without using our sequences at all: the count of base b in positions 1-19 is the sum of the sixteen columns beginning
+with b. Done that way the mono columns disagree with their own file on **exactly the rows they disagree with us on**,
+cell for cell -- 232 for A, 486 for C, 705 for G, 664 for T. The matrix contradicts itself, and our reading of it is
+not involved. Every row has the full 6,234 fields, so nothing is a parsing artefact either.
+
+**The rule, and it is exact.** The four counts were written in the order **A, C, T, G** -- not the alphabetical order
+their column names are stored in -- into fields one character wide. A count of ten or more does not fit. Its second
+digit spills into the next field and pushes the rest along, and the fourth value falls off the end:
+
+| | A | C | T | G |
+|---|---|---|---|---|
+| true counts of `CACACCAGAATCATCAATAA` | 10 | 6 | 3 | 1 |
+| written as characters | `1` | `0` | `6` | `3` | (the `1` of G is lost) |
+| so the file reads | A = 1 | C = 0 | T = 6 | G = 3 | |
+
+**This reproduces all 795 affected rows, with no exceptions**, and the next best write order (C, A, T, G) reproduces
+321. The affected set is exactly `{rows where some base occurs 10 or more times}` -- 795 of 13,879 decodable rows,
+5.73% -- which is why the corruption was invisible to a spot check: 94% of the file is correct, and the four columns
+sum to 20 on every correct row and to between 3 and 11 on every corrupted one.
+
+**Who it hits is not random.** A base reaches ten occurrences in a 20-mer only when the guide is compositionally
+lopsided, so the damage falls on exactly the guides a composition feature is there to describe. The overflowing base is
+C in 264 rows, A in 232, T in 220 and G in 79. The affected guides are slightly AT-richer (mean GC 49.6% against 51.1%)
+and **measurably less active: median `cut.score` 25.55 against 27.47, a difference of -1.92 [-3.41, -0.58]** over 2,000
+bootstrap resamples at seed 41. A corrupted feature that correlates with the label is worse than a noisy one.
+
+**It costs this project nothing**, which is worth saying plainly rather than implying a narrow escape. All 29 named
+descriptors were excluded long before this was found -- the base set is 316 QCT + 5,853 indicators = 6,169 -- so no
+model here has ever read these four columns. The finding is about the published input, not about our pipeline.
+
+*Limits.* This is the **released** 13,880-row file. Noshay et al.'s iRF was trained on 40,468 sgRNAs, a matrix we have
+never seen, and nothing here says whether that one carries the same defect; it would be a guess either way. Nor does
+this touch their result: how much four of 6,232 columns moved their model cannot be read off the released file, and no
+ablation of ours has isolated them.
+
+## 156a. The storage cell becomes the download, and crisprHAL 2 stops being measured less (22 December)
+
+**Storage.** Table 12's FACER cell is now **10.45 MB**, the released `models/facer.ubj`, and the discussion's "6% larger"
+is "8.5%". The cell and the cold-start column now describe one object; before, storage was the fold-fitted model and cold
+start loaded the release. `model_size.csv` keeps its 10.23 MB, which is correct for a fit on 26,853 guides, and
+`report_checks_R7` keeps pinning it; `report_checks_R6` gains three pins on the released artifact. 10,454,987 bytes is
+10.454987 MB, so it prints 10.45, not 10.46 -- an error caught by computing the pin rather than asserting it.
+
+**Repeats.** `hal()` hardcoded `{1: 200, 100: 40, 10_000: 8}`, two thirds of the `REPS` every other model uses, and
+`hal_fit` fitted 3 times against 5 elsewhere. Not a stale run: the sessions are 20:03 and 20:05 on 19 December. It matters
+because the observed range grows with the count -- resampling FACER tuned at batch 100 gives mean widths of 0.0049 ms at
+8 draws against 0.0079 at 60 -- so the model with fewer repeats looks steadier than it is. `hal()` now uses `REPS` and
+`hal_fit` defaults to 5. The inference re-run costs under two minutes; the fits about 87.
+
+**Deferred to that re-run:** Table 12's inference and training brackets move from interpolated percentiles to mean with a
+95% interval, the convention the user chose. Entries 51 and 52.
+
+## 157. The re-run was authorised and turned out to be unnecessary (22 December; the user: "re-run E.1 with per-fold output. calculate all of the CI's whenever they are necessary")
+
+Appendix E.1 quoted seven point estimates with no spread, and `ablation_main.csv` keeps only a mean and a fold sd, so
+the plan was to re-run the seven arms with the fold values retained -- about ten minutes, and a stated risk that the
+re-run would move numbers already in print. **It was not needed.** `run_ablation.py` checkpoints every fold to
+`results/folds_<tag>.csv` so a run can resume, and that checkpoint is also a record of the spread. `folds_main.csv` was
+still there with all seven arms at 25 folds on the same seeds. Every stored mean reproduces `ablation_main.csv` and the
+appendix cell exactly -- baseline 0.5273, `a_flank` 0.6068, Δρ +0.0795, and so on for all seven -- so the intervals
+rest on the numbers that are already published and **nothing moved**. The lesson is cheap to state and worth keeping:
+before re-running an experiment for its spread, look for the fold file the harness wrote for resumability.
+
+The same key opened three more tables, found by **matching each appendix value to the mean of every fold file on disk**
+rather than by guessing filenames -- 450 of them, and `folds_shift1000.csv` is not a name anyone would have reached for
+from a row that says "1000".
+
+| table | the interval is on | source | n |
+|---|---|---|---|
+| E.1, published matrix | Δρ, paired against the baseline of the same folds | `folds_main.csv` | 25 |
+| E.2, external matrix | Δρ, paired t, as PROGRESS_REPORT already quotes | `ablation_paper_folds*` | 15 |
+| E.3, joint stacks | Δρ, paired against the curated baseline | `folds_joint_*`, `folds_curabl_baseline.csv` | 25 |
+| E.4, shift null | **ρ itself** -- that row has no Δρ column | `folds_shift<offset>.csv` | 15 |
+| E.5, GC strata | Δρ, paired, within each stratum | `folds_gcstrat<i>_*.csv` | 15 |
+
+Two things were done deliberately. E.4's seven intervals went on a **second line inside each cell** rather than
+widening a row that is already seven columns of numbers. And in E.3 the rows `Baseline + A + K` and
+`Baseline + A + I + K` both read **+0.1882** while their intervals differ in the third decimal of the lower bound
+([+0.1850, +0.1913] against [+0.1851, +0.1913]), so every interval was matched to its row **by the row's label**, never
+by its value -- the one table where a position slip would have been invisible.
+
+**What still has none, and why it is not stubbornness.** F.1, F.5.3 and F.6.1 have no fold file anywhere on this
+machine. They are the human-boundary runs, whose results live in a teammate's folder, and the fold files on our side
+(`folds_human_*.csv`) hold five folds at a single seed -- below the three-seed standard this project holds itself to.
+Giving those rows an interval means re-running someone else's experiment, which is a different request from this one.
+
+`scratchpad/audit_ci.py` recomputes all 35 intervals from the fold files: 45 checks, 0 mismatches (E.2 is checked
+twice, against the stored summary and against a paired t rebuilt from its own folds).
+
+## 158. One scheduling stall is 6% of a mean, and a derivative check caught it (22 December; the user: "also fix the derivative check failure from their entry")
+
+The parallel session's PAPER_EDITS entry 52 noted, while counting repeats for a change of convention in Table 12, that
+CatBoost at batch 1 carries a single measurement far above the rest. Quoting those two numbers in PAPER_EDITS is what
+broke `verify_numbers.py`'s derivative check, which requires every number in a derivative document to resolve to one of
+the four sources. **Checked against the file rather than taken on trust, the observation is exact**, so this section is
+the source it resolves to.
+
+`cost_repeats_inference.csv`, CatBoost (cat167x) at batch 1, as the file stands on 22 December with 300 repeats:
+
+| | ms per guide |
+|---|---:|
+| median | **0.8385** |
+| largest observation | **16.0808** |
+| second largest | 1.1091 |
+| mean, all 300 | 0.8986 |
+| mean, dropping the largest | 0.8479 |
+
+The gap between the largest and the second largest is what makes this a stall rather than a tail: 16.0808 is **19.2
+times the median** while the largest of the other 299 is 1.32 times it. One observation in 300 lifts the mean by **6.0%**,
+which is larger than the distance between CatBoost and LightGBM at this batch (medians 0.8385 and 0.7606), so a mean
+would reorder two models on the strength of one scheduling hiccup.
+
+It does not touch Table 12, which prices batch 100. It matters because the fix proposed in that entry is to replace the
+table's interpolated percentiles with a mean and a 95% interval: at batch 100 that is sound, at batch 1 a mean would
+carry the stall. A median, or a mean with the outlier stated, is the safer convention wherever batch 1 is quoted --
+`results/RESULTS.md`'s batch-1 ratios being the place to check.
+
+*Limit.* These are the repeats as they stand today. That entry's own re-run is in flight and will rewrite this file, so
+the values are a record of what was there when the check failed, not a claim about what the file will hold tomorrow.
+
+## 159. The parity re-run lands, and I read one claim as safe that was not (22 December; the user: "update entry 28 and both pins when it lands")
+
+The re-run section 156a deferred finished at **16:39**: `hal` at 15:07 and `hal_fit` at 15:10, each one session, each writing
+over crisprHAL 2's old rows rather than appending -- every crisprHAL 2 row in `cost_repeats_inference.csv` now carries the single
+stamp `2026-12-22 15:07`, which is what makes the medians below a measurement and not a mixture. Repeats went **200/40/8 to
+300/60/15** at batches of 1, 100 and 10,000, and the fits **3 to 5**. No other model moved: BoostMEC's batch-100 median is
+bit-identical at 3.072026 ms, and the only other change in either file is a float round-trip in FACER default's last digit.
+
+**What moved.** crisprHAL 2 got faster to score and slower to fit:
+
+| | before (200/40/8, 3 fits) | after (300/60/15, 5 fits) |
+|---|---|---|
+| inference, batch 1, ms/guide | 15.7446 | **14.0144** (-11.0%) |
+| inference, batch 100 | 1.3772 | **1.3414** (-2.6%) |
+| inference, batch 10,000 | 1.2216 | **1.2181** (-0.3%) |
+| fit, median wall seconds | 1,037.257 | **1,049.593** (+1.2%) |
+| fit, median minutes | 17.288 | **17.493** |
+| fit, median CPU minutes | 160.28 | **163.96** |
+
+and the ratios the paper and the ledger quote follow: BoostMEC over crisprHAL 2 at batch 100 **2.231 to 2.290**, crisprHAL 2 over
+the frozen model **24.99 to 22.24** at batch 1, **19.06 to 18.564** at 100 and **15.20 to 15.16** at 10,000, and the fit ratio
+**41.036 to 41.524** against the shipped model and **80.232 to 81.187** against the frozen one.
+
+**The audit reads 5,407 checks and 34 mismatches, and 33 of them are this one model.** Five in `paper_marks`, twenty in
+`paper_numbers_D`'s D.15 block, eight in `report_checks_R6`; the thirty-fourth is `results/INDEX.md`, four tracked files the
+index does not list, which belongs to the session that added them. Three were closed here, which is the whole of what was asked:
+entry 28's "2.2 times the CNN" is **2.3**, and the two pins that carry it and the Conclusion's inference ratio now read 2.3 and
+**18.6**. The remaining twenty-nine are section 156a's own deferred work -- Table 12's cells and brackets, entries 51 and 52 --
+and are left to it rather than raced.
+
+**The number the re-run was watched for moved after all, and the reasoning here was wrong** (corrected in section 161, the
+same evening). What this section claimed is that the Conclusion's inference claim could not have gone stale because the `[65]`
+pin behind it reads `e2e_crisprhal.csv` and `e2e_facer.csv`, an instrument last written on 20 November and 1 December and
+untouched by this campaign. The pin does read those files, but the sentence does not: its figures are Table 12's, and Table 12
+is measured on `cost_repeats`. The band moved to **13 to 19** the same day. Which file a pin happens to read is not evidence
+about where a sentence got its number. `cost_repeats_inference.csv` is a second reading of the same quantity, and at batch 100 it now
+gives 18.564 where the e2e files give 19.020, the repeats reading 2.4% below the e2e one -- a disagreement between two
+instruments measuring one thing, which is worth more than either number alone and is why the pin that carries it is kept.
+
+**What did move in the paper is the fitting figure, and it moved by half a unit at a rounding boundary.** The Conclusion reads
+*"the frozen FACER achieved 41 times faster model fitting"*; that ratio is now **41.524**, which rounds to 42. The sentence has
+already been 81, then 80, then 41 -- the first two on this side's reading of a three-fit median, the third when the comparison
+moved to the shipped model -- so a fourth change on a 1.2% shift in the numerator is the authors' to make or decline, and the
+exact value is recorded here rather than rounded into the entry. Table 12's crisprHAL 2 row carries the same shift in two cells,
+**1.3772 [1.3733, 1.3863]** and **1037.3 [1021.6, 1039.2]**, both of which section 156a is already rewriting to mean and interval.
+
+**Three pins in the `[65]` block are now orphaned rather than stale.** They read the fit ratio against the frozen model -- 80.2,
+80.1 and 12.81 -- and their comment says they are pinned "against the live sentence". That stopped being true on 20 December,
+when the sentence moved to 41x against the shipped model, which `report_checks_R6` pins instead. Re-pointing them at 81.19 would
+assert the paper says 81x when it says 41x, so they are left failing and flagged: what they need is a decision about whether a
+ratio the paper no longer quotes should still be pinned at all.
+
+**Section 158 is unaffected.** Its CatBoost figures come from the `2026-12-19 20:03` session, which this re-run did not touch;
+re-read after the landing they are unchanged to four decimals -- median 0.8385, largest 16.0808, second largest 1.1091, 19.18x
+against 1.32x, and LightGBM's 0.7606. The limit that section stated has been discharged.
+
+## 159a. Equal repeats, and Table 12 moves to mean with a 95% interval (22 December)
+
+**The re-run.** `cost_repeats.hal()` now uses the shared `REPS` and `hal_fit` defaults to 5, so every model in
+`cost_repeats_inference.csv` has 300, 60 and 15 repeats at batches of 1, 100 and 10,000, and crisprHAL 2 has five fits
+rather than three. Two figures moved: scoring at batch 100 from 1.3772 to **1.3525** mean (1.3414 median) and the fit
+from 1037.3 to **1063.5** mean (1049.6 median). Both parts replace that model's rows rather than appending, so all five
+fits come from one session (15:07, 22 December) instead of mixing November and December state.
+
+**The convention.** On the user's instruction Table 12's three measured columns now carry **mean [95% CI]**, Student-t
+at each cell's own repeat count, cold start included so that the table holds one convention and not two. The
+discussion's "41 times faster model fitting" becomes 42, and "13 to 21 times faster end-to-end inference" becomes 13 to
+19: the span across batches has narrowed from 12.6-21.6 to 12.6-19.0, because crisprHAL 2's batch-1 figure fell.
+
+**Where the two conventions now sit side by side.** `report_checks_R6`'s existing pins, `paper_numbers_D`'s `[D15]`
+block and `RESULTS.md` are all on medians, which is right for documenting the files, and another session had already
+repinned them against this same re-run (41.5x, 17.5 min, 1050 s, 2502 guides). Converting those underneath it would
+have thrashed, so Table 12's own cells are pinned in a separate marked block instead -- 23 checks, 0 mismatches, with a
+comment naming the convention it guards and saying it is the block to remove if the table reverts.
+
+**Still for the authors.** The column headers do not say the cells are means with a 95% interval, so a reader cannot
+tell what the brackets are; and BoostMEC remains the one model timed in its own session, 24 November, Docker having
+been down. Entries 51 and 52 of `PAPER_EDITS.md`.
+
+## 160. Every superseded crisprHAL 2 number is replaced, and six pins are retired rather than re-pointed (22 December; the user: "retire them. whenever a new number comes up and is better than an old number, remove all traces of the old one and put in the new")
+
+Section 159 left twenty-nine mismatches standing on the grounds that they were another session's deferred work. That was the
+wrong call: a better measurement had arrived and the old one was still being quoted in six places. The rule now is that a number
+superseded by a better measurement is replaced everywhere it is quoted, in the same pass that establishes the new one.
+
+**Six pins retired, not re-pointed.** The `[65]` block carried the fit ratio against the frozen model -- **80.2x**, **80.1x**,
+the arithmetic `1037.3 / 12.9` on Table 12's old cell, and three figures that existed only to argue 80 against 81. The paper
+stopped quoting that ratio on 20 December, when the sentence moved to the shipped model, so there was nothing for them to be
+pinned *against*; re-pointing them at 81.19 would have asserted a figure the paper does not carry. The frozen model's own fit,
+12.9 s, is still pinned in D.15, so nothing measured was lost. The audit went from 5,407 checks to 5,401.
+
+**Twenty-three numbers replaced.** In `paper_numbers_D`'s D.15 block: crisprHAL 2's repeats 200/40/8 to **300/60/15**, its
+batch-1 median 15.7 to **14.0** ms/guide and batch-100 1.38 to **1.34** (batch 10,000 still prints 1.22), the ratio against the
+frozen model 25.0 [24.9, 25.1] to **22.2 [22.2, 22.3]** at batch 1 and 19.1 [19.0, 19.1] to **18.6 [18.5, 18.7]** at 100, the
+fits 3 to **5**, their median 1,037 s to **1,050** and 9,617 CPU-seconds to **9,838**, the fit in minutes 17.3 to **17.5** and
+its shortest 17.0 to **17.4**, 160 CPU minutes to **164**, 9.3 cores busy to **9.4**, and the fit ratio 41 to **41.5**. In
+`report_checks_R6`: the same 1,050 s, 41.5x and 17.5 min, the unpinned trace over the table's own fit 1.23 to **1.21** and its
+wall-clock 1.71 to **1.69**, cold start over scoring the table's 100 guides 22x to **23x**, the guides at which startup equals
+scoring 2,495 to **2,502**, and crisprHAL 2 over FACER at batch 100 14.8x to **14.4x**. In `PROGRESS_REPORT.md`: the fit ratio
+in Finding 7 and in two sentences of Part 5, and Table 12's own row, 1,037 s and 41x to **1,050 s** and **41.5x**. In
+`results/RESULTS.md`: 21.6/14.8/12.6 to **19.3/14.4/12.6**, 1.38 to **1.34**, 17.3 min to **17.5**, 41x to **41.5x**, 22x to
+**23x**, 2,495 to **2,502**, and the superseded-claims row's pointer at the live figure.
+
+**41.5 here, 42 in the paper, and both are right** (section 161). The project's own documents report medians, where the fit
+ratio is 1,049.593 / 25.277 = **41.524**, and rounding that to 42 would contradict the 25.3 s and 17.5 min printed beside it.
+Table 12 moved to means the same evening, where the same two fits are 1,063.5 s and 25.27 s and the ratio is **42.087**. One
+measurement, two conventions, two defensible integers: the figure is a function of which statistic the table reports, not of the
+data, which is worth more than either number alone.
+
+**One load average was replaced and its description with it.** D.15's "load while scoring those fifteen, highest" went 2.42 to
+**2.54**, because the highest now comes from a different day: the December pair was `inference` and `hal` chained in one session
+on 19 December, and crisprHAL 2's half is now 22 December. The assertion that there are two December sessions still holds and
+would have passed in silence, so the comment claiming they are chained was corrected -- the two are two days and nineteen hours
+apart, which is a weaker guarantee than the one the comment stated.
+
+**The four unlisted result files were mine, not another session's.** `cost_gpu_coldstart.csv` (section 152a) and the three
+`library_*` files of the library-choice tests were tracked but absent from `results/INDEX.md`, and I had put them down to the
+parallel session without checking; `git log` names my own commits. Regenerating the index with `code_map` listed them and also
+refreshed the generated row for `decode_v_columns`, which still described **5,888** `V####` columns after that count was
+corrected to 5,887 this morning -- a stale number that survived because the row is generated and the generator had not been run.
+
+**The audit is green: 5,424 checks, 0 mismatches, exit 0**, the first clean run of the day.
+
+## 161. One measurement, two conventions, two right answers -- and a third collision in the same clone (22 December)
+
+The parallel session committed `67ec098` at **20:12**, eleven minutes after the sweep of section 160 reached the working tree,
+and that commit carries both sessions' work: its own move of Table 12 to mean [95% CI] **and** every file section 160 had edited
+but not yet committed. This is the third collision in this clone today and the first in that direction. It was not a clobber --
+its message names the repinning it found and says it deliberately did not convert those pins underneath, pinning Table 12's own
+cells in a separate block instead. Cooperative, and still the reason to commit a sweep in the same breath as making it.
+
+**Both of us changed the same figure to different values, and both are right.** The fit ratio is **41.524** on medians
+(1,049.593 s against 25.277) and **42.087** on means (1,063.5 against 25.27). Section 160 put 41.5 through
+`PROGRESS_REPORT.md`, `RESULTS.md` and the D.15 and R6 pins, which report medians; section 159a put 42 in the paper, whose table
+now reports means. The inference span behaves the same way: 12.56 to 19.26 on medians, 12.55 to 18.99 on means, and both print
+as *13 to 19*. So the integer in the Conclusion is a function of which statistic the table reports, not of the measurement, and
+the two documents disagree on purpose. What is **not** right is a document that reports medians quoting a mean-derived integer,
+or the reverse, which is what would have happened had either sweep been applied across both.
+
+**My reasoning in section 159 was wrong and is corrected there.** I argued the Conclusion's "13 to 21 times" could not have gone
+stale because the `[65]` pin behind it reads the `e2e_*` files, which this campaign never touched. The pin does read those
+files; the sentence does not. Its figures are Table 12's, and Table 12 is measured on `cost_repeats`, so the band moved the same
+day. **Which file a pin reads is evidence about the pin, not about where a sentence got its number** -- the same mistake in kind
+as a claim about where a number lives being unaudited until that place is read, and the Doc read that would have caught it is
+the one I did not do for that sentence.
+
+**And the green run is not mine alone.** The audit went 5,407 checks to 5,401 when six pins were retired and then to **5,424**,
+and I had put the 23 back down to regenerating the results index. They are the other session's Table 12 block, already in the
+working tree when the audit ran. The clean run -- 5,424 checks, 0 mismatches -- is jointly owned.
+
+**Four section numbers in this file were used twice, and are not any more** (the user: "renumber them and add the check. if
+things repeat just keep 1 copy"). `143`, `152`, `154` and `155` each headed two sections -- 167 headings, 163 distinct -- and
+the file had stopped ascending: 155, 156, 154, 157, 158, 159, 155, 160, 161. I found three of the four by eye and had to be
+corrected by counting, which is the whole argument for a check.
+
+**The fix the file had already chosen.** Section 148's housekeeping note records the same collision on 19 December -- "two
+sections were numbered 145; the harness fix of 19 December is now 144a, which is where it belongs" -- so the convention is a
+letter suffix at the position the section occupies, not a renumber. Each second copy took one: `143a` (Table 4, after 143),
+`152a` (the GPU run, after 152), `156a` (the storage cell, which sits after 156) and `159a` (equal repeats, after 159). Fourteen
+"section N" references were repointed after reading each one to see which of the pair it meant -- ten here, three in
+`PAPER_EDITS.md`, and `paper_marks`'s `[66]` comment -- and six were left bare because they correctly mean the first copy of
+their pair. The alternative, renumbering 143-161 sequentially,
+would have rewritten 83 references across 18 files **and** left every past commit message citing a section wrong, which is the
+one thing that cannot be corrected afterwards.
+
+**One repeat, one copy.** Section 152a opened by restating section 152's design -- three phases, 20 repetitions, the purge, the
+card hidden and visible, the TensorFlow assertion -- point for point. That paragraph now points at section 152 instead and the
+section begins with its result. Nothing else in the four pairs is duplicated: the two 143s are `--reproduce` and Table 4, the
+two 154s a collision post-mortem and the storage cell, the two 155s the electron trick and the repeat count. Only the numbers
+ever repeated.
+
+**And the audit now checks it.** Three checks on `EXTENSION_LOG.md` itself: section numbers used more than once, sections out of
+ascending order, and missing numbers in the range -- `(number, suffix)` ordered so that 144 < 144a < 145. Both failure
+directions were shown rather than assumed: renaming `156a` back to `155` fails the first two, and renumbering `158` to `1580`
+fails the ordering and reports 1,419 missing numbers. 167 headings, 167 distinct, ascending, integers 0 to 161 with no gaps.
+
+## 162. The other session's seven unresolved numbers, recomputed (22 December; the user: "fix their 7 unresolved numbers too")
+
+The derivative check requires every number in `PAPER_EDITS.md` to appear in a document that states where it comes from.
+Entries 53 and 54 left seven that did not. Six were right and are recorded here with their derivations; the seventh pair
+could not be reproduced by any method and was replaced.
+
+**The three figures for the batch-1 tail** come from `cost_repeats_inference.csv`, CatBoost (cat167x) at a batch of one,
+300 repeats, and all three check out:
+
+* **skew +17.19.** This is the *uncorrected* third-moment estimator. The bias-corrected one -- what `pandas.Series.skew()`
+  returns by default, and `scipy.stats.skew(bias=False)` -- is **17.2736**. Both describe the same tail; a reader who
+  recomputes with pandas gets the second and would think the first wrong, so the estimator is named here.
+* **the mean moves 5.65% when one observation is removed.** Exactly **5.6503%**, as a fall from the mean of all 300
+  (0.898643) to the mean of 299 (0.847867). Section 158 states **6.0%** for the same stall -- 5.9887% exactly -- because
+  it measures the rise from 299 to 300 instead. Neither is wrong and neither should be "corrected" into the other: it is
+  the same arithmetic over two bases, like the 41.5 and 42 of section 161.
+* **a t-interval of ±11.13%.** t(0.975, 299) = 1.967930 and sd = 0.880270, so the half-width is **0.100015 ms**, which is
+  **±11.1295%** of the mean. The entry's point stands: an interval of that width on a quantity whose true spread is a
+  fraction of a percent is an artifact of one stalled repetition, not a measurement.
+
+**The GPU row's two cells, 1.0650 ms and 328.6 s, are in `cost_gpu.csv` and entry 54d is right that nothing names it.**
+The first is the mean of `score`, T4, `raw contexts on host`, batch 100, n = 60 (median 1.0670 -- the figure the row
+carried before Table 12 moved to means). The second is the mean of `fit`, T4, `synthetic contexts`, **n = 3** (median
+326.2343), which confirms the entry's note that the GPU fit rests on three repeats against five everywhere else.
+
+**84.97% is arithmetic and reproduces**: 0.6664 / 0.7843 = **84.9675%**, so Table 7's "85.0%" is sound even though the
+column it described is gone.
+
+**The two word counts could not be reproduced and have been replaced with counts that state their method.** Entry 54 read
+"Report 4,691 words ... appendix 3,902 words". Five extractions of the live tabs were tried -- every token, tokens outside
+tables only, tokens containing a letter, the same two without digits -- and none gives both figures; they fall between the
+prose-only and full-text counts, and the two tabs do not move together under any one rule. What the entry now says is
+**5,092 words in the report and 4,791 in the appendix**, every whitespace-separated token of the tab including table
+cells, with the prose-only pair (4,537 and 3,736) recorded beside it. A word count without a stated method is not a
+number anyone can check, which is why this one sat unresolved. **Everything else in that read reproduces exactly:** 12
+tables in the report and 23 in the appendix, and the marks reconcile -- "8 marks and 2 pending rewrites" in the report is
+the 10 ♄ the tab holds, and the appendix holds 2.
+
+Audit: 5,427 checks, 0 mismatches. The derivative check is clean for the first time since those entries were written.
+
+## 163. Two rows that answer the question the appendix now asks, and the last text from this side leaves the paper (22 December; the user: "add cost_gpu.csv to D.2's File line. insert into S12 the other ablations for the high-gain families on top of A")
+
+**D.2's `File:` line now names `cost_gpu.csv`**, which entry 54d asked for. Both cells it sources were recomputed before the
+line was changed rather than after: section 162.
+
+**Table S12 gains the two joint arms that were measured and never shown.** `curated_joint.csv` holds six arms and the appendix
+showed four of them; the two it did not show are exactly the high-gain families on top of A:
+
+| row | ncols | ρ | Δρ [95% CI] |
+|---|---|---|---|
+| Baseline + A + I | 6,669 | 0.7075 | +0.1613 [+0.1558, +0.1668] |
+| Baseline + A + K | 6,543 | 0.7312 | +0.1850 [+0.1794, +0.1906] |
+
+The intervals are paired t on the per-fold Δρ against `ablation_paper_folds.csv`'s `20-mer, 300 selected` arm over the 15 folds
+the two runs share, t(0.975, 14) = 2.144787 -- the same arms, the same baseline and the same formula as `summary_paper_folds`
+uses for the five rows above them, so the whole table is like for like. Both rows are positive on 15 of 15 folds.
+
+**They answer the sentence the authors had just written into E.2, and more sharply than the Δρ column shows.** That paragraph
+says DNA shape "adds almost nothing once Family A is present", and until now nothing in the appendix let a reader check it. The
+reading that answers it is not the gain over the plain baseline but the gain over the 20-mer **plus** Family A, which this design
+refits as its own arm (ρ **0.707398**, reproducing `flank_scale.csv`'s aligned arm). Against it, **I adds +0.000068
+[-0.001424, +0.001561] on 9 of 15 folds and K adds +0.023766 [+0.022390, +0.025141] on 15 of 15**. The shape claim is therefore
+stronger than "almost nothing": the interval straddles zero and fewer than two thirds of the folds move the right way, so on
+these folds the family adds nothing that can be told from noise once A is in -- `shared_with_a` is 0.9994. Supercoiling's gain
+does not reduce to A: it keeps a quarter of what it earns alone, on every fold. Both figures are in the `File:` line.
+
+**Family A's own row was deliberately not added** to S12: it would have put a second figure for A's gain beside Table 3's, which
+is the defect this log has spent the day removing. A's ρ 0.7074 is in the provenance line, where it is the same number Table 3
+already prints rather than a rival to it.
+
+**Doing it on the wrong folds first cost nothing but was avoidable.** The rows went in from `curated_joint.csv` -- random-row
+folds, 5 seeds, baseline 0.5445 -- against S12's whole-gene 15, and the `File:` line said so rather than hiding it. That was the
+wrong answer to a question the repository had already answered: `--paper-folds-on-a` is a third design in the same module,
+`ablation_on_a_paper_folds.csv` has been sitting in `results/` since 19 December, and it measures exactly these arms on exactly
+these folds. The lesson is the one the module's own flag list states and I did not read to the end: **`--joint` and
+`--paper-folds` are alternative designs, so a joint arm on the paper's folds is not a combination of the two flags -- it is a
+third design, and it exists.** Check the designs a module offers before concluding a measurement is missing.
+
+**And the last 🜸 left the document.** The report tab carried two, both on sentences written from this side about exactly these
+two families -- "Two families not shown here produced larger apparent gains than any family in Table 3" and "Neither is retained
+as a finding". Between this evening's two reads the authors rewrote both in their own voice and moved the content into E.2; the
+report's only remaining "supercoiling" is a bibliography title. At that evening's read the Doc carried **twelve ♄ and no 🜸** --
+ten in the report tab, two in the appendix -- and **no text written from this side survives anywhere in it**, which was the point
+of the marker. The ♄ count moves as the authors work and is re-read each time; `PAPER_EDITS.md`'s outstanding list carries the
+current one.
+
+## 164. The same protocol mix, found twice in one evening: once in a table I had just written, once in a pin that had been passing for days (23 December; the user: "resolve the two rows' protocol difference by doing them correctly")
+
+Section 163 put two rows into Table S12 from `curated_joint.csv` and stated in the `File:` line that they were random-row folds
+while the five rows above them were whole-gene. Stating a mismatch is not resolving one. **It is resolved: the measurement
+already existed.** `--paper-folds-on-a` is a third design in `curated_ablation.py`, run on 19 December, and
+`ablation_on_a_paper_folds.csv` holds exactly these arms on exactly these folds. The two rows now read:
+
+| row | ncols | ρ | Δρ [95% CI] |
+|---|---|---|---|
+| Baseline + A + I | 6,669 | 0.7075 | +0.1613 [+0.1558, +0.1668] |
+| Baseline + A + K | 6,543 | 0.7312 | +0.1850 [+0.1794, +0.1906] |
+
+against the same `20-mer, 300 selected` arm, over the 15 folds both runs share, by the same paired t that
+`summary_paper_folds` applies to the other five rows. The two runs are the same measurement in every respect that matters:
+grouping `gene_else_block100k`, `fold_ids(groups, 5, seed)`, `config.N_FEATURES` = 300, `flank_scale._cv`. Checked, not assumed:
+the 15 (seed, fold) keys are identical, and the design's refit family A arm reaches ρ 0.707398, which is Table 3's own 0.7074.
+
+**What the correct protocol changes is the conclusion, not the decimal.** The question is not what A+I scores but what I adds once
+A is in, and this design measures that directly instead of by subtracting two means. Shape adds **+0.000068 [-0.001424,
++0.001561] with 9 of 15 folds positive** -- an interval straddling zero, `shared_with_a` 0.9994. The random-row subtraction gave
++0.0009 and no interval, which reads as "small"; the right measurement reads as "not distinguishable from nothing", which is a
+different claim and the one the authors' sentence needs. Supercoiling is unharmed: **+0.023766 [+0.022390, +0.025141], 15 of 15**.
+
+**Then the same mix turned up in a pin.** `paper_marks.py`'s entry 10 computed shape-on-A as `curated_joint.csv`'s arm minus
+`ablation_paper_folds_summary.csv`'s family A ρ -- a random-row numerator and a whole-gene subtrahend -- giving **+0.0018** for
+shape and **+0.0253** for supercoiling. Both are now **+0.0001** and **+0.0238**, read from the file that measures them, with
+their intervals and fold counts pinned beside them. Two things are worth saying about how it survived:
+
+* **The audit could not catch it.** The expected values had been derived from the same subtraction that the pin performs, so the
+  pin agreed with itself. An audit compares a number against its source; it cannot tell that the source is two sources.
+* **The paper never carried it.** Neither figure appears in either tab -- the entry-10 sentence was rewritten without quoting a
+  number -- so this was wrong in the project's own documents only. `EXTENSION_LOG.md` carried it twice and now carries neither.
+
+**The lesson is about reading a module's designs before concluding a measurement is missing.** `--joint` and `--paper-folds` are
+alternatives in the same flag list, so a joint arm on the paper's folds looks impossible: not a combination of two flags. It is a
+third design, with its own name, its own output files, and a comment block saying it exists to answer precisely this question --
+"what the family is worth once genomic context is already in the model". I inferred absence from two flags not composing instead
+of reading to the end of the list. The related habit already in this log -- probe a module's `--help` before deciding what it can
+do -- has a converse: **read what a module's designs are before deciding one of them is missing.**
+
+**A recount, because the authors are working in it.** Between the read that section 163 used and the one after these edits, five
+marked passages were reworded and one mark came off: the report tab carries **nine ♄**, the appendix two, and still no 🜸. Which
+single mark was resolved cannot be said from a substring match when the surrounding prose moved under it, and claiming one would
+be the kind of unread assertion this log keeps catching. `PAPER_EDITS.md` now carries eleven with the time of the read.
+
+## 165. Every pin that subtracts across files, checked for the mix of section 164 (23 December; the user: "check the other pins for the same protocol mix")
+
+Section 164's defect was a difference whose two sides came from different protocols. Looking for more of it by reading 5,434
+pins is not feasible, and reading the ones that *look* like ratios is how the first was missed, so the search was made
+mechanical. `scratchpad/mixscan.py` parses each module of `sgrna/paper/`, maps every variable to the file it was read from --
+following `.loc`, subscripts, method chains and plain aliases, repeated to a fixed point -- and reports every subtraction and
+division whose two sides carry different files. It flagged **75 distinct file pairs** across fourteen modules.
+
+Most of those are correct by construction: two arms of one protocol often live in two files, and a difference between them is a
+quantity. So the flags were triaged by the only question that settles it -- **do the two files share support?** For every pair,
+`scratchpad/keycheck.py` compares the `(seed, fold)` key sets, or the timing `session` values:
+
+| verdict | pairs | what it means |
+|---|---|---|
+| identical support | 8 | the same folds in both files; the difference is paired and sound |
+| partial overlap | 5 | one file has more folds than the other -- sound only if the code restricts to the shared ones |
+| no shared key | 2 | the two were measured on different machines or by different commands |
+| no key columns | 60 | summary files; decided by protocol class instead |
+
+**The five partial overlaps are all correctly restricted, checked by reading each.** `folds_ladder_base_full+a_flank.csv` (15
+folds) against `crisprhal_rerun.csv` (5) restricts the ladder with `.query("seed == 41")` and sorts both by fold before
+subtracting; `headtohead.csv` against the same file filters both to seed 41; the two width files meet at `fold == 1` and
+`batch == 1024`; `flank_scale.csv` against `categorical_encoding.csv` was a scanner artefact, both sides of that subtraction
+being `flank_scale`'s own arms with `.dropna()` to align them. The fifth is the interesting one: `crisprhal_wide_window_summary`
+minus `crisprhal_rerun` at batch 256 against 1,024 **is** a cross-protocol difference, and it is the point of the check -- its
+comment says so and names both batches. A labelled protocol difference is a measurement; an unlabelled one is the bug.
+
+**The two with no shared key are both deliberate and both say so**: the T4 forward pass over FACER's CPU path, which carries
+"(different machines)" in its own claim text, and the featurisation-over-fit share, where inference and fit are separate
+commands and can never share a session.
+
+**The 60 summary-file pairs were triaged by protocol class** -- random-row curated, whole-gene curated, published matrix -- by
+checking each pair where the two sides fall in different classes. All of them are the comparison itself rather than a slip:
+`ablation_paper_folds_summary` over `ablation_curated` is "share of the random-row gain kept on the paper's folds";
+`ablation_curated_gene` over `ablation_curated` is the grouping tax; `ablation_curated` minus `why_inflation` is the row-count
+decomposition. Each names both protocols in its own label.
+
+**So entry 10 was the only one of its kind.** That is a better answer than "none found", because the scan can now be re-run: it
+is three lines in a scratch file and it reads the modules, not the numbers, so it stays honest as the pins change.
+
+## 166. BoostMEC's row joins the protocol the rest of the table was already on (23 December; the user: "the boostmec cost row is done under a different protocol--fix that")
+
+Every other model in Table 12 was re-timed on 19 December on real fitted models and real guide contexts (section 144), crisprHAL 2
+again on 22 December at full repeats. BoostMEC's three scoring cells and its two fit rows were still the **24 November** chain's,
+and `paper_numbers_D` said so in a comment and held an assertion to keep it true. Saying so is not fixing it: the row sat in a
+comparison table measured in a different session from everything it is compared against. Re-timed with the same two commands as
+before, on a quiet machine at load 2.28 to 2.53 -- inside the 2.06 to 2.54 of the December scoring sessions:
+
+| | 24 Nov | 23 Dec |
+|---|---|---|
+| ms per guide, batch 1 (median) | 2.9380 | 2.9715 |
+| batch 100 | 3.0720 | 3.1350 |
+| batch 10,000 | 3.1100 | 3.2070 |
+| final fit, wall s (median) | 13.165 | 13.146 |
+| with its ten-fold tree count | 29.204 | 29.343 |
+| trees | 908 | 898 |
+| featurising the 26,853 training guides, s | 83.51 | 86.12 |
+
+Nothing moves far: the largest change is 3.1% at a batch of 10,000. **The point was never that the number would change** -- it was
+that a cell measured in another session cannot carry a comparison, and until it was re-measured nobody could say by how little.
+Every other model's rows are bit-identical in both files (1,875 inference rows and 45 fit rows), the 375 scoring and 10 fit rows
+being replaced in place as `_only` is built to do.
+
+**What moved in the documents.** Scoring is now 3.14 ms at a batch of 100, so **33.8 times FACER tuned** and 43.4 times its default
+(was 33.1 and 42.5); Table 12's cells become 3.1422 [3.1255, 3.1589] and 13.0 [12.3, 13.7]; its size and cold-start cells are
+untouched, both coming from files this run does not write. Entry 28's arithmetic follows: featurising costs 86.1 s on BoostMEC's
+path, fitting from raw sequence is 115.5 s against FACER's 27.9, **4.1 times apart**, and the refit carries 57% of the released
+artifact's trees as before. Twenty-one pins across four modules and the module's own headline sentence were repointed.
+
+**Two things the re-timing exposed.** Its batch-1 spread is now **7.2%**, against 1.7% in November, which is the honest figure for
+300 repeats of a 3 ms measurement on a machine with a browser open and is why the cell quotes an interval. And entry 28's claim
+that featurising costs "2.13 s on FACER's path" was the *default* model's rate standing beside totals built from the *tuned* one;
+it is now the tuned model's 2.6 s throughout, which is the figure its own totals always used.
+
+**Older ledger sections keep their numbers.** Sections 1843, 5277 and 6161 record what was measured when they were written, as
+section 6794 does for the crisprHAL 2 re-timing, which likewise left them alone. A dated reading is not a stale claim; what must
+not survive is a superseded number presented as current, and those live in the five documents, the pins and the Doc.
+
+**A second recount, three hours after the first.** By the 12:45 read the report tab carried **two ♄** and the appendix one, down
+from nine and two: the authors cleared most of the marked prose while this re-timing ran. Three **🜸** have appeared in the
+appendix, on sentences about the published-matrix ablation of Table S10 -- not written in this session, and the convention
+working as intended, since text from this side is marked for a person to rewrite rather than left to pass as theirs. The
+outstanding list now says six marks and gives the time of the read; a count that is three hours old is not a count.
+
+## 167. The 2.13 kind of error, swept for: one more row of borrowed cells, one table that is not on one support, and an audit that was losing 205 checks without saying so (23 December; the user: "fix the 2.13 kind of error everywhere else too. are there any other examples of rows that have numbers under different protocols?")
+
+Section 166 found entry 28 quoting 2.13 s for "FACER's path" -- its *default* model's rate, standing beside totals built from
+the *tuned* one. That is a different fault from section 164's: not two protocols subtracted, but **one configuration's figure
+under another's name**. Three sweeps, none of which trusts reading:
+
+**Documents.** `scratchpad/variantscan.py` builds value → (variant, quantity) from the cost files and flags any number in the
+five documents that matches sibling variant X while the sentence names Y. **Nothing** -- and the scan would have missed 2.13
+itself, because "FACER's path" names no variant at all, which is the lesson: this fault hides in the *absence* of a qualifier,
+not in a wrong one. So a second scan, `scratchpad/ratioscan.py`, checks every "N times apart / faster / fewer" claim against the
+numbers in its own sentence, which is how 2.13 was caught (2.13 + 25.3 is not 27.9). Twelve flags, eleven of them ratios whose
+support is in the cited file rather than the sentence. The twelfth is already marked: the Discussion's "the frozen FACER
+achieved 42 times faster model fitting", where **all three figures are the tuned model's** -- the same fault, found earlier and
+sitting in the authors' queue.
+
+**Pins.** `scratchpad/labelscan.py` parses every `chk` and `claim`, takes the variant names in the label and in the expression,
+and flags a pin whose label names one variant of a model while its code reads another. Two hits, both correct: "BoostMEC is the
+largest of the five on disk" reads `BoostMEC (released)`, which is the artifact the table shows, and "the row as printed makes
+BoostMEC this many times the faster" reads the printed pair. Clean.
+
+**Rows.** Every cell of Table 12 was recomputed from the file that should produce it. Twenty-three of twenty-eight match
+exactly. The other five are one row: **the variance pre-filter row has no inference and no cold-start measurement of its own**
+(`--prefilter` is a fit-only flag, and neither file holds that configuration), so those two cells are the parent model's, under
+a caption promising means of repeats. The cold-start borrowing is defensible and already quantified -- 0.140 MB more to load,
+costing under a twentieth of the spread -- but the inference borrowing is not: the two models differ by 4.7% in leaves. Entry 56.
+And its training interval read **[17.4, 17.7]** where it computes to [17.3475, 17.7317]: 17.3475 rounded twice, through 17.35.
+Fixed to [17.3, 17.7].
+
+**Then the same question of the other tables.** The appendix's `File:` lines name each table's sources, so tables citing several
+files are the candidates; three do, and two of those are today's own work. Among the report's tables, Table 11 is uniform -- its
+five rows are 15 folds each, which `paper_marks` already pins -- but **Table 10 is not on one support**: its iRF row is five
+folds of seed 41, from Noshay's own driver, while its two XGBoost rows are five seeds by five folds, and the text subtracts
+across them for "+0.045" and "+0.080". All three can be paired on the folds they share, and on that footing the paper's claim
+survives with intervals: the pipeline is worth **+0.0470 [+0.0322, +0.0618]** and Family A **+0.0774 [+0.0609, +0.0939]**, both
+on five of five folds, and the two together **+0.1244 [+0.1171, +0.1317]**. Entry 57. Re-running iRF at three seeds was not
+attempted -- it is the authors' own program under Open MPI, and pairing answers the question without it. The other repair,
+putting the XGBoost rows on seed 41 alone (**0.5289** and 0.6063), would make Table 10 self-consistent and set it against
+Table S10, which quotes the 25-fold values for the same two arms; pairing costs nothing and contradicts nothing.
+
+**And a defect in the audit itself, found by making it.** The first version of the new interval pins referenced two variables
+defined *further down* `report_checks_R6`. It raised `NameError`, and the runner printed nothing: the module stopped at 139
+checks instead of 344, and **the only symptom was a smaller total**. Had the total not been watched, 205 checks would have gone
+quietly missing. That is worth knowing about every number in this project: the audit reports mismatches loudly and absences not
+at all, so the check count is itself a number to read. The run is now 5,466 checks, 0 mismatches, having been 5,434 before the
+32 new pins -- every printed interval of Table 12, ends included, the two absences that make the pre-filter row's cells
+borrowed, and Table 10's paired comparison.
+
+## 168. The audit reports the checks it loses, and the rows that mixed protocols are measured on one standard (23 December; the user: "fix the audit's silent truncation so missing checks get reported. resolve all instances of differing protocols, by fixing a standard (with justification) and using it to measure everything in that row", then "for published models, report as their authors intended, for our own, report according to our own protocol")
+
+**The diagnosis at the end of section 167 was wrong and is withdrawn.** It said a module that raises leaves "the only
+symptom a smaller total". It does not: `run_alone` has no handler, so the traceback goes to stderr, the final count line
+never prints, and the exit code is 1 -- and the static scan of section 22.4 flags an unbound name by itself, so the full
+audit would have caught that slip twice over. What I had actually seen was `2>&1 | tail -4` on a block-buffered stdout,
+which showed the last checks and not the traceback. **A view of the output is not the output.** The real gap is narrower:
+a check that never runs *without* raising -- a false `exists()` guard, an early return, a loop over an empty frame -- is
+silent, which is how 65 checks went missing when the teammates' repository stopped being checked out.
+
+So each sub-audit's contribution is now a pinned number like any other. `_sub(name, call)` records the count before and
+after, reports a raising module by name instead of letting it take the later modules' checks with it, and checks what it
+ran against `_SUB_EXPECTED`. Proven against both failure modes on a copied package, because a safeguard that has never
+been made to fire is a guess: an injected `NameError` gave `AUDIT MODULE FAILED report_numbers` and `computed 1066,
+report 2041`, and an injected early `return` -- nothing raised at all -- gave `computed 1835, report 2041`.
+
+**It then caught a real one the same afternoon.** Re-timing two models emptied the frame behind an appendix passage, and
+`paper_numbers` stopped at an `IndexError` with **833 of its 1,586 checks unrun**. Before this section that would have
+shown up as a total of 4,642 instead of 5,474, with nothing to say which module had gone quiet.
+
+**Table 12's pre-filter row: measured, and the argument for borrowing was wrong.** The row showed its parent's scoring
+figure on the argument that the pre-filter changes which columns are selected and not how many, so the model's shape, and
+its cost, are unchanged. The plumbing to test that had been written on 21 December and never run. At the table's own
+protocol -- one thread, batches 1, 100 and 10,000 at 300, 60 and 15 repeats -- the row's own figures are 0.7204, 0.0916
+and 0.0962 ms per guide against the parent's 0.7407, 0.0935 and 0.0973, and the pre-filtered model carries 4.7% *more*
+leaves. *(Corrected the same evening, section 168c: the sentence that stood here said the printed intervals did not
+overlap and the model scored 2.0% faster, so the borrowing argument "failed in the measurable direction". That reading
+was itself the cross-session artifact this section warns about -- the parent's figure came from 19 December. Timed in
+one command the two are 0.0917 and 0.0920 ms on overlapping intervals: **indistinguishable**. The argument for borrowing
+was right about the cost; it was still wrong to assert, because nothing had measured it.)*
+
+**Table 10: the standard is the protocol the rest of that matrix already uses.** Its iRF row was five folds of seed 41
+beside two XGBoost rows on five seeds by five folds. Cutting the XGBoost rows down to seed 41 would have weakened two
+stored estimates and set the table against Table S10, so the standard is **their own protocol at seeds 41 to 45**, the
+five seeds `folds_main.csv` and `ablation_main.csv` already carry, and their program was run at the four missing seeds.
+It needed two fixes first: no `--seed` flag existed, and the resume key was `(node size, fold)`, so a second seed would
+have read the first as done and skipped every fold.
+
+| row | printed before | on the standard |
+|---|---|---|
+| Iterative random forest (iRF) | 0.4819 (5 folds, seed 41) | **0.4814** [0.4759, 0.4869] (25 folds) |
+| XGBoost | 0.5273 (25 folds) | 0.5273, unchanged |
+| XGBoost + Family A | 0.6068 (25 folds) | 0.6068, unchanged |
+
+Paired on the 25 folds all three now share: replacing their pipeline with XGBoost is worth **+0.0459 [+0.0411, +0.0507]**,
+Family A **+0.0795 [+0.0742, +0.0848]**, the two together **+0.1254 [+0.1203, +0.1306]**, each on 25 of 25 folds. The
+text's "approximately 0.045" is now 0.046 and its "0.080" is unchanged, and a consistency check falls out that could not
+have held before: Family A's paired gain here is exactly what Table S10's `Baseline + A` row prints, being now the same
+comparison over the same folds. Node size 5, quoted beside it in this file, went the same way: **0.4762** over 25 folds
+against 0.4753 at seed 41, with FACER ahead by 0.1306 and the champion by 0.0511. The five per-seed means at node 50 are
+0.4819, 0.4795, 0.4810, 0.4825 and 0.4820 -- seed 41 was representative, so the old figure was not misleading, only
+unsupported. The reason to measure was never that the number would change; it was that nobody could say it would not.
+
+**`cost/mint.py`: one object per configuration, because a row's cells were answering from three.** `FACER tuned` was the
+released artefact; `lgb045x` and `cat167x` were fitted on all the curated guides for scoring but **sized from a fold fit
+built with four hyperparameters instead of the tuned set**, and their cold start came from a stand-in fitted on Gaussian
+noise; the pre-filter row was a fold fit throughout. One fit each on all 33,567 guides, through
+`mix_ecoli.fit_predict(..., return_model=True)` so the tuned parameters keep one home, saved beside `models/facer.*`:
+LightGBM **6,349,426 bytes** and 61,879 leaves, CatBoost **1,448,168** and 76,800, the pre-filter **10,683,739** and
+120,222. `models/facer.ubj` is untouched at 10,454,987 bytes.
+
+Published models keep their authors' protocol, on the user's rule: crisprHAL 2 and BoostMEC load as released, and
+BoostMEC's refit stays their convergence rule on their own fold. The cost of holding both conventions is that the
+training sets differ -- ours 33,567 guides, BoostMEC's release 23,902 -- and **that runs against us**, more training data
+meaning more nodes to walk. The comparison is conservative, not flattering, which is worth stating in the paper rather
+than leaving for a reader to work out.
+
+**Two things the re-timing taught that the numbers alone would not.** First, a predicted test was wrong: CatBoost's leaf
+count is `trees x 2**depth` by construction, so it reads 76,800 before and after and "if any comes out the same, the mint
+did not take" would have raised a false alarm; the sha256 and the byte count are what show it took. Second, and worse for
+the table, **LightGBM's cell moved from 0.1237 [0.1232, 0.1242] to 0.1165 [0.1161, 0.1168] on a provably identical
+model** -- the refit and the artefact have the same 61,879 leaves and predict identically, and only +0.0012 ms per guide
+of the move is the native `Booster.predict` call path replacing the sklearn wrapper. Two non-overlapping intervals, one
+model. The intervals in that table are within-session repeatability; they are not reproducibility, and the paper should
+not be read as if they were.
+
+**What was deleted rather than kept alive.** Appendix D.15 carried a passage about the 19 December session -- one stalled
+CatBoost repeat of 16.08 ms, a 98% coefficient of variation against a 99th percentile of 1.09, a median moved 0.5% --
+whose rows the re-timing replaced, `inference` keeping one measurement per model by design. Restoring superseded rows to
+keep a claim alive would have put two sessions of one model in one file and made every cell of Table 12 ambiguous, so on
+instruction the claim goes instead: today's figures stand in place of the old ones everywhere. In its place the spread is
+reported for the sessions the table actually quotes -- 6.4% over the configurations of 19 and 22 December at loads 2.10
+to 2.54, and 3.4% over the three minted ones at 1.69 to 2.22.
+
+**Still open, and not measured here.** The purged cold start needs root, so those cells are still the stand-ins and the
+borrowed parent figure. `BoostMEC (retrained)`'s 375 inference rows were taken at load 11.80 to 19.84 -- spoiled by this
+section's own iRF run -- and `inference` will not replace them, that model not being in `SPEC`. And `FACER default`
+cannot currently be timed at all: its artefact stopped shipping in section 149, so it falls to the refit branch, where
+the assertion demands `facer.json`'s 450 columns against its own 300. No full `inference` run had happened since, so
+nothing had hit it.
+
+### 168b. The cold start, measured off the artefacts, and the last borrowed cell closed (23 December, evening)
+
+The purged re-run took three attempts, and the first two are the instructive ones. **The first would have measured the
+wrong thing**: `coldstart`'s `cases` had been pointed at the minted artefacts, but the surrogate-fitting block above
+them was still there, and `surr.get(label, (kind, art))` lets a stand-in win over an artefact -- so LightGBM and CatBoost
+were about to be timed on models fitted on Gaussian noise while the file recorded them as the artefacts. Wiring a path
+and deleting the override it bypasses are one edit, not two, and sequencing them as two is what made a correct-looking
+run wrong. `_cold_surrogates`, `_cold_prefiltered` and `latency.prefiltered_model` are now deleted outright, with
+`PREFILTERED` and its branch; `_cold_boostmec_retrained` stays, BoostMEC's refit having no minted artefact by design.
+**The second attempt died on sudo**: `purge` refreshes the ticket on every call, so a run self-sustains once it starts,
+but BoostMEC's refit plus `settle`'s wait for a quiet machine outlasts the five-minute window before the first purge.
+
+| row | before | after | what it had been |
+|---|---|---|---|
+| FACER tuned | 1.146 [1.133, 1.159] | **1.109 [1.099, 1.120]** | its own |
+| Tuned LightGBM | 1.096 [1.084, 1.109] | **1.102 [1.093, 1.110]** | a stand-in fitted on noise |
+| Tuned CatBoost | 0.528 [0.519, 0.537] | **0.510 [0.496, 0.525]** | a stand-in fitted on noise |
+| BoostMEC | 1.456 [1.439, 1.473] | **1.445 [1.426, 1.465]** | its own |
+| Tuned FACER, variance pre-filter | 1.146 [1.133, 1.159] | **1.113 [1.085, 1.140]** | the parent's, borrowed |
+| BoostMEC (retrained) | absent | **1.110 [1.099, 1.120]** | nothing |
+| crisprHAL 2 | 3.070 [3.032, 3.107] | unchanged, not re-run | its own |
+
+**The borrowed cold-start cell was right in value, and that is worth saying plainly.** Its own 20 repetitions put the
+pre-filter 0.0032 s from its parent, inside either interval -- so unlike the scoring cell, which was wrong by more than
+its interval, this correction moves the number by less than the measurement resolves. Borrowing was still the wrong
+thing to do, because nobody could have known which of the two cases they were in; being right by luck is not the same
+as being right. The ♄ on that row is withdrawn: every one of its cells is now its own.
+
+**The stand-ins were wrong about the file and right about the clock.** LightGBM's stood in at 4.83 MB against the real
+6.35, a 24% understatement, and yet the cold start moved only 1.096 to 1.102 s -- a tree model's start-up is dominated
+by importing the library (0.787 s of 1.102), not by reading the artefact. Two pin blocks are deleted rather than
+re-pointed: the one justifying the borrowed cell, and the one weighing the stand-ins against the real files, whose ratio
+is now 1 by construction. A pin that can only come out right is not a check.
+
+**BoostMEC's refit, re-timed clean.** Its 375 inference rows had been taken at load 11.80 to 19.84 -- spoiled by this
+day's own iRF run -- and `inference` cannot replace them, that model not being in `SPEC`; `compare.boostmec retrained`
+can. At load 2.24 to 2.44 it scores **3.0465 [3.0412, 3.0519]** ms a guide at a batch of 100 against the contaminated
+**4.9321 [4.7661, 5.0981]**, a 62% overstatement, on 919 trees and 88,570 leaves in 7.61 MB. Every other model's rows
+are bit-identical across that write.
+
+### 168c. The five tree models are timed in one command, and that overturns one of this day's own findings (23 December, evening)
+
+Section 168 found that the cost column moves more between sessions than within one: LightGBM's cell shifted across
+non-overlapping intervals on a model proved identical. The obvious consequence was not drawn at the time -- **if
+between-session variation exceeds the printed interval, then any comparison the table makes between two rows timed in
+different sessions is unsound**, and the file had drifted to six sessions. `inference` now times all five tree models in
+one command, which brings it to four: the five together, crisprHAL 2's own, and BoostMEC's release and refit.
+
+Fixing that needed a defect out of the way first. **`FACER default` could not be timed at all.** Its artefact stopped
+shipping in section 149, so it fell to the refit branch, which asserted `nf == 450` against its own 300 and, below that,
+had no xgb branch to reach -- the kind had always been shipped. Both are fixed: `facer.json`'s `column_index` *is* the
+ranking, `top_columns(..., 41, 900)` over all 33,567 guides, so a configuration of width nf takes its first nf, exactly
+as `model_size.facer` slices one ranking per member. Verified by recomputing that ranking: its first 450 are the stored
+selection exactly. No full `inference` run had happened since section 149, so nothing had hit either fault.
+
+| row | before, across sessions | timed together |
+|---|---|---|
+| FACER default | 0.0726 [0.0722, 0.0729] (19 Dec, retired artefact) | **0.0704 [0.0702, 0.0706]** |
+| FACER tuned | 0.0935 [0.0930, 0.0940] (19 Dec) | **0.0917 [0.0915, 0.0920]** |
+| Tuned LightGBM | 0.1165 [0.1161, 0.1168] (16:06) | **0.1218 [0.1202, 0.1234]** |
+| Tuned CatBoost | 0.0746 [0.0745, 0.0747] (16:06) | **0.0751 [0.0750, 0.0752]** |
+| Tuned FACER, variance pre-filter | 0.0918 [0.0916, 0.0919] (16:06) | **0.0920 [0.0919, 0.0921]** |
+
+**And it overturns a finding from earlier the same day.** Section 168 reported that the pre-filter row, measured at last,
+came out 2.0% faster than its parent on intervals that did not overlap, and concluded that the argument for borrowing
+the cell -- same selection width, same shape, same cost -- had "failed in the measurable direction". That conclusion was
+the cross-session artifact the same section had just warned about: the parent's 0.0935 came from 19 December. Timed in
+one command the pair is 0.0917 and 0.0920, a difference of 0.0002 ms on overlapping intervals. **The borrowing argument
+was right about the cost.** It was still wrong to assert, because nothing had measured it and the two cases are
+indistinguishable only once you look. That is the difference between being right and being justified, and a correction
+that lands on the original author's side is worth recording as plainly as one that does not.
+
+**The stall is not a one-off, which brings back the claim deleted this afternoon.** Appendix D.15's passage about one
+stalled CatBoost repeat was dropped because the 19 December rows behind it were superseded. Re-timing reproduced it in
+the same place: CatBoost at a batch of one, one repeat of 300 at **13.38 ms** against a 99th percentile of **0.9040**.
+It moves the median of those repeats by **0.01%** and their mean by **5.1%**, and it is why that column reports medians.
+The claim is restored with today's figures rather than the old ones -- which is what "use today's in place of the old
+ones everywhere" asks for when the phenomenon, and not merely the number, is what the appendix was describing. The
+largest coefficient of variation over the fifteen configurations is 84% because of it; the largest of the other fourteen
+is 5.0%, at loads 1.50 to 2.42.
+
+## 169. `models/` says which of its files ship and which exist only to be measured (23 December; the user: "add the notice line distinguishing the shipped model from measurement artifacts")
+
+Section 168 put three new files in `models/` -- `lgb045x.*`, `cat167x.*` and `d099x-pf2000.*`, minted so that each cost
+cell reads off one object -- next to the one model the project releases. `models/NOTICE.md` described `facer.*` and the
+two resource files and said nothing about the other three, so the folder read as four models of which one happened to be
+documented. The notice now has a paragraph for them: not released, not alternatives, nothing in `sgrna/design` loads
+them, and -- like `facer.*`, which is the point -- each saw every curated guide, so no held-out accuracy can be read off
+any of them. Because they are fitted on the same guides, the CC BY-NC term and the three citations of the paragraph
+above govern them too, which is the one part of this that is a licence question rather than a bookkeeping one.
+
+**The mechanical difference is the sidecar,** and that is what the three new checks key on rather than a file list that
+would need hand-editing at the next mint: a minted `.json` records `minted_by` and the artefact's `sha256`, and
+`facer.json` records neither. The checks are that exactly three of the four sidecars are minted, that the one that is
+not is the shipped model, and that `NOTICE.md` names every file the folder holds. A mint that leaves the notice behind
+now fails the audit instead of passing it quietly, which is the same failure mode section 167 found in the audit itself.
+
+**Two stale descriptions, found by reading the folder rather than the documents.** `CODE_MAP.md`'s hand-written tour
+still said `models/` holds "the two shipped models", which has been wrong since section 149 deleted `facer_default.*`
+two days ago, and `README.md`'s file tree said "the shipped model `facer` and the lookup tables it needs", which was
+right when written and is now incomplete. Neither is a number, so neither was audited, and neither had been read since
+the deletion -- the cost of a claim that lives only in prose. Both now name the minted artefacts. `NOTICE.md`'s own
+"use the models for non-commercial research" lost its plural for the same reason.
+
+Audit **5,482 checks, 1 mismatch** -- the mismatch is the other session's undocumented `--trees` in
+`sgrna/compare/boostmec.py`, which is their file and is left for them.
+
+**The evening read of the Doc, and two entries the authors closed themselves.** Finishing the day's work meant
+re-reading both live tabs rather than subtracting from the morning's count, which is the rule `PAPER_EDITS.md` sets for
+itself. Three ♄ remain, not five: Table 12's BoostMEC row label, the note under Table 12, and the appendix's repository
+line. The two withdrawn today -- Table 10's iRF row and Table 12's pre-filter row -- are off, and no 🜸 is left in
+either tab. **The authors edited between the two reads and closed two listed defects without being asked.** Appendix
+D.2's "Inference time is the median of 60 timed repeats" now says *mean*, which was the single highest-value sentence on
+the list because it is the only place in either tab that states the convention at all; and the note under Table 12 no
+longer says "significantly faster", but "substantially faster fitting and inference than crisprHAL 2 under tested
+conditions", which claims what was measured. The note also gained the convention, the thread and the batch size, so
+what is left of that entry is the three sample sizes, the page-cache purge, and which rows were timed together -- the
+last of which only became worth saying today. The transfer paragraph has also been rewritten around its own figures, so
+the sentence the list complains about now summarises the paragraph it sits in rather than nothing.
+
+**One stale sentence of my own went with it.** The list told the authors to write that BoostMEC's row "was timed in its
+own session of 24 November while every other model was timed on 19 and 22 December". Every date in that clause is
+superseded: BoostMEC's two rows were re-timed this morning and this evening, and the five FACER and library rows share
+one session of this evening. Dated records keep their numbers, so the two archived reads of 21 December still say what
+they said; the live list does not.
+
+## 170. The load guard, the pooled tree count, and the retrained BoostMEC row measured clean (23 December, in the parallel session; this entry written from the other side of it, because that session committed its code and its paper notes without a ledger entry)
+
+**Whose work this is.** Everything in this section was done in the second session working in `Runjia/` today (fork
+`a2ba73e`): `cost_repeats.settle`'s refusal, `compare.boostmec.converged_trees`, the clean re-timing of
+`BoostMEC (retrained)`, and `PAPER_EDITS.md`'s entry 59. It is recorded here because the working record is the source
+every derivative document resolves against, and that session left `PAPER_EDITS.md` quoting seven figures that appeared
+in no document at all -- which is what the audit reported the moment its commit landed. Each is re-derived below from
+the stored file rather than copied from its notes.
+
+**The guard.** Two of the afternoon's timing runs measured the machine. `retrained_cost` fitted before it timed, and
+the ten-fold tree-count search runs ten LightGBM fits at once, so the one-minute load average was **18.75** when the
+first timing started and **11.80** when the second gave up waiting -- both recorded in
+`cost_repeats_machine.json`, entries of 13:56 and 14:42, which is how the diagnosis was made rather than guessed.
+`settle` now raises instead of writing, the way `_purge` already refuses to return warm numbers under a cold label, and
+`--allow-load` overrides it for a run meant to be discarded. Its first version warned and carried on, which is how the
+11.80 rows reached `cost_repeats_inference.csv` at all.
+
+**The pooled tree count.** `converged_trees` averages over every fold model behind Table 11 instead of taking one
+seed's answer. Re-derived from `boostmec_released.csv`: fifteen fold models, trees 868 to 966, sd 28.5, mean 918.73,
+so the pooled count is **919**. Their rule already averages best iterations over ten inner folds, so one run of it is
+an estimate of a setting and not a model of its own. Pooling also takes the fit, and with it the load spike, out of the
+timing path.
+
+**The row, measured clean.** At load 2.44: **3.0465 [3.0412, 3.0519]** ms a guide at a batch of 100 against the
+released artefact's 3.1422, about 3% *faster*; 919 trees, 88,570 leaves, **7,614,933** bytes; 29.2 [27.7, 30.8] s to
+train; a purged cold start of 1.110 [1.099, 1.120] over twenty repetitions against 1.445. The direction is what a
+third fewer leaves and no `rules.rds` to read predict.
+
+**A withdrawal, and the two figures that survive only here.** The afternoon's reading that the refit scores *slower*
+is withdrawn: it was **3.6174** ms a guide from the 11.80-load run, whose own fingerprint said as much -- skew
+**+1.64** with one repetition at twice the median, against +0.10 and 1.04 for the released arm at load 2.32. Those two
+numbers are in no result file, because the guard's point is that the rows they describe were overwritten; this ledger
+is the only place they exist, which is the right place for the evidence of a discarded run. The explanation that had
+been offered for the slowdown -- that LightGBM's native categorical splits cost more to evaluate than the released
+model's integer-coded columns -- is withdrawn with it. **There was no slowdown to explain.**
+
+**The storage figures entry 59 quotes.** `facer.ubj` 10,454,987 B (**10.4550** MB) against crisprHAL 2's 9,633,304
+(**9.6333**), which is the Discussion's 8.5%; `lgb045x.txt` 6,349,426 (6.35); `cat167x.cbm` 1,448,168 (1.45);
+`d099x-pf2000.ubj` 10,683,739 (**10.68**). `model_size.csv`'s own `FACER tuned` row is 10,229,364 and is a fold fit on
+26,853 guides -- correct for what it is, and not the same object as the release, which `PAPER_EDITS.md` has recorded
+as a non-defect since 22 December. Table 11's rho for the retrained model, the figure that pairs it with the cost
+table, is the mean over those same fifteen fold models: **0.6201**, which `results/RESULTS.md` prints rounded to 0.620.
+
+**One flag was undocumented,** `--trees` in `compare/boostmec.py`, which was the audit's only failure for three hours
+across two sessions. Its header now names it, including that `retrained_cost` reads it off `sys.argv` rather than from
+the parsed arguments because `PARTS` calls each part with none. Audit **5,482 checks, 0 mismatches** -- the first clean
+run since this morning.

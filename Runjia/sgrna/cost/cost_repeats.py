@@ -5,7 +5,7 @@ that mixes the effect of batch size with measurement noise and cannot be read as
 machine, one host thread, and the raw timings are written out (`cost_repeats_inference.csv`, one row per repeat) for a violin plot; ratios are formed per
 repeat pair and summarised by their median and 95% range. Fit times are repeated the same way (`cost_repeats_fit.csv`): FACER's unsearched configuration (300 columns
 selected from 6,517 by a 300-tree XGBoost, then 400 trees) and the tuned model (4,000 trees, depth 5) on one training fold, process CPU-seconds and wall seconds,
-each repeated; crisprHAL 2's published configuration is fitted three times on the same training fold (`hal_fit`, about 17 minutes of wall-clock each). The T4 fits of
+each repeated; crisprHAL 2's published configuration is fitted five times on the same training fold (`hal_fit`, about 17 minutes of wall-clock each). The T4 fits of
 the width experiment (`crisprhal_wide_window_folds.csv`) are stored results, not repeated here; BoostMEC is timed by `compare/boostmec.py` (parts `inference` and `fit`) into the same two files.
 
 Quiet means that nothing of ours runs at the same time (the commands are chained one after another by `cost_chain.sh`) and that the machine's one-minute load
@@ -27,7 +27,7 @@ Run:
     PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal          # crisprHAL 2 inference, one thread
     ./run_ext.sh sgrna.cost.cost_repeats fit              # FACER fit times
     ./run_ext.sh sgrna.cost.cost_repeats fit --prefilter 2000 champion d099x   # the same two fits with the variance pre-filter, for the speed comparison
-    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, three fits of about 17 minutes
+    PY=<project>/.venv-crisprhal/bin/python ./run_ext.sh sgrna.cost.cost_repeats hal_fit      # crisprHAL 2 fit times, five fits of about 17 minutes each
     ./run_ext.sh sgrna.cost.cost_repeats featurisers      # original against array featurisers
     ./run_ext.sh sgrna.cost.cost_repeats summary          # print the distributions and the crisprHAL 2 / FACER ratios; writes nothing
     ./run_ext.sh sgrna.cost.cost_repeats plan lgb045x cat167x   # which configurations `inference` and `fit` would time under those names; times nothing (the `--reproduce` case)
@@ -54,7 +54,7 @@ Flags: `--prefilter N` (`fit` only, see below); otherwise none -- the first comm
                         ranker, and labels those rows `<model>, varN selector` so they sit beside the unfiltered ones in the same file rather
                         than replacing them. The pre-filter is a **speed measurement only**: it changes which columns are selected, so it is
                         off everywhere else and no stored accuracy number is computed with it (section 62, section 125)
-    hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 3 times on the same training part, wall and process CPU seconds;
+    hal_fit             crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted 5 times on the same training part, wall and process CPU seconds;
                         every thread TensorFlow chooses is used
     summary             per model and batch the number of repeats, median, mean, sd and 2.5% and 97.5% quantiles of the ms per guide, and crisprHAL 2 / FACER
                         time ratios (median and 95% range of 4,000 random pairings)
@@ -100,7 +100,8 @@ INF = RESULTS / "cost_repeats_inference.csv"
 FIT = RESULTS / "cost_repeats_fit.csv"
 REPS = {1: 300, 100: 60, 10_000: 15}
 SPEC = {"FACER default": "champion", "FACER tuned": "d099x",                     # label in the two tables -> configuration name, for `inference`
-        "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x"}
+        "LightGBM (lgb045x)": "lgb045x", "CatBoost (cat167x)": "cat167x",
+        "FACER tuned, variance pre-filter": "d099x-pf2000"}                     # `--prefilter` is fit-only, so this arm is how that row gets a scoring figure of its own
 FITS = (("FACER default", "champion", 10), ("FACER tuned", "d099x", 5),          # the same, with the number of fits, for `fit`
         ("LightGBM (lgb045x)", "lgb045x", 5), ("CatBoost (cat167x)", "cat167x", 5))
 
@@ -110,6 +111,32 @@ SESSION = time.strftime("%Y-%m-%d %H:%M")
 
 def load1() -> float:
     return round(os.getloadavg()[0], 2)
+
+
+def settle(below: float = 2.5, cap: float = 900.0, poll: float = 15.0) -> float:
+    """Block until the one-minute load average falls below `below`, or `cap` seconds pass; returns the load it gave up at.
+
+    Timing a model straight after fitting it measures the fit as well: the ten-fold tree-count search runs ten
+    LightGBM fits at once, and the one-minute average was still 18.75 when the first retrained BoostMEC timing
+    started, against 2.32 for the released arm and 1.78 for the pre-filter. The rates came out 15% high with a
+    skew of +1.64 and one repetition at twice the median -- the shape of a disturbed run, not of a slower model.
+    Every arm in these tables has to be measured on the same machine state, so anything that fits first waits here.
+    """
+    t0 = time.time()
+    while load1() >= below and time.time() - t0 < cap:
+        time.sleep(poll)
+    l = load1()
+    waited = time.time() - t0
+    if waited > poll:
+        print(f"  waited {waited:.0f} s for the load average to fall to {l:.2f}", flush=True)
+    if l >= below:
+        msg = (f"the load average is {l:.2f} after waiting {waited:.0f} s, not below {below}. Something else on this "
+               f"machine is busy, so these timings would measure it and be written under a clean label. Wait for the "
+               f"machine to go quiet and run this again, or pass --allow-load to measure anyway and discard later.")
+        if "--allow-load" not in sys.argv:
+            raise SystemExit(f"cost_repeats.settle: {msg}")
+        print(f"  WARNING: {msg}", flush=True)
+    return l
 
 
 def _timings(fn, reps):
@@ -250,7 +277,13 @@ def hal():
     seqs = seqs.tolist()
     machine()
     rows = []
-    for b, reps in {1: 200, 100: 40, 10_000: 8}.items():
+    for b, reps in REPS.items():                      # the same counts as `inference`, so the two sets of rows are peers;
+                                                      # until 22 December this was {1: 200, 100: 40, 10_000: 8}, two thirds of
+                                                      # each, which made crisprHAL 2's observed spread narrower than the tree
+                                                      # models' for no reason but having been measured less (the observed range
+                                                      # grows with the count: resampling FACER tuned at batch 100 gives a mean
+                                                      # width of 0.0049 ms at 8 draws against 0.0079 at 60). Equalising costs
+                                                      # under two minutes: the extra repeats are 1.6 s, 2.8 s and 85 s.
         ctx = seqs[:b]
 
         def run():
@@ -308,7 +341,7 @@ def save_fit(rows):
     pd.concat([old[~old.model.isin(set(new.model))] if len(old) else old, new]).to_csv(FIT, index=False)
 
 
-def hal_fit(reps: int = 3):
+def hal_fit(reps: int = 5):                           # 5, to match FACER tuned, LightGBM and CatBoost in `FITS`; 3 until 22 December
     """crisprHAL 2's published configuration (48 epochs, batch 1,024) fitted on this CPU on the training part of fold 1 of FACER's cost folds (26,853 guides), timed on
     an otherwise idle machine; wall and process CPU seconds. Run from the TensorFlow environment; every thread TensorFlow chooses is used, as when one trains on a laptop.
 

@@ -131,12 +131,19 @@ def run(chk) -> None:
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 10 (closed: the sentence now says what was tested): the structural mechanism, measured. Shape beyond family A against measured supercoiling beyond family A.
-    cj = pd.read_csv(OUT / "curated_joint.csv").set_index("arm")
+    # These two were pinned until 23 December as `curated_joint.csv` minus this file's family A rho -- a random-row arm minus a whole-gene baseline, which is
+    # not a quantity. The pin passed because its expected value had been derived from the same subtraction. `paper_folds_on_a` measures the arms directly, on
+    # these folds, against a family A baseline refit through the same code, so the reading below is one protocol throughout and carries a paired interval.
+    oa = pd.read_csv(OUT / "ablation_on_a_paper_folds_summary.csv").set_index("family")
     a_rho = float(ab.loc["a_flank", "rho"])
     chk(P + "[10] curated: family A alone", a_rho, 0.7074, 4)
-    chk(P + "[10] curated: DNA shape (I) on top of family A", float(cj.loc["a_flank+i_shape", "spearman"]) - a_rho, 0.0018, 4)
-    chk(P + "[10] curated: measured supercoiling (K) on top of family A",
-        float(cj.loc["a_flank+d_supercoiling", "spearman"]) - a_rho, 0.0253, 4)
+    chk(P + "[10] curated: the refit family A baseline agrees with it", float(oa["base_a_rho"].iloc[0]), a_rho, 4)
+    for _fam, _lab, _g, _lo, _hi, _pos in (("i_shape", "DNA shape (I)", 0.0001, -0.0014, 0.0016, 9),
+                                           ("d_supercoiling", "measured supercoiling (K)", 0.0238, 0.0224, 0.0251, 15)):
+        chk(P + f"[10] curated: {_lab} on top of family A", float(oa.loc[_fam, "gain_on_a"]), _g, 4)
+        chk(P + f"[10]   its interval, low", float(oa.loc[_fam, "gain_on_a_lo"]), _lo, 4)
+        chk(P + f"[10]   its interval, high", float(oa.loc[_fam, "gain_on_a_hi"]), _hi, 4)
+        chk(P + f"[10]   folds of 15 that move the right way", float(oa.loc[_fam, "folds_positive"]), _pos, 0)
 
     # ------------------------------------------------------------------------------------------------------------------------------
     # Part 2, entry 9 (closed: the ranking holds, the in-plateau maximum does not): "GC is the most informative descriptor". Since 7 December every window arm has three seeds, so both halves of the
@@ -305,32 +312,32 @@ def run(chk) -> None:
     _FIVE_SZ = ("FACER tuned", "LightGBM (lgb045x)", "CatBoost (cat167x)", "crisprHAL 2", "BoostMEC (released)")
     chk(P + "[28] BoostMEC is the slowest of the five to predict at the table's batch of 100 (1 = yes)",
         float(max(_FIVE_INF, key=lambda m: _ms(m, 100)) == "BoostMEC"), 1, 0)
-    chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.2, 1)
-    chk(P + "[28]   times FACER", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 33, 0)
+    chk(P + "[28]   times crisprHAL 2", _ms("BoostMEC", 100) / _ms("crisprHAL 2", 100), 2.3, 1)
+    chk(P + "[28]   times FACER", _ms("BoostMEC", 100) / _ms("FACER tuned", 100), 34, 0)
     chk(P + "[28] BoostMEC is the largest of the five on disk (1 = yes)",
         float(max(_FIVE_SZ, key=lambda m: float(_sz28.loc[m, "bytes_file"])) == "BoostMEC (released)"), 1, 0)
     # the released artifact against the model that was timed: different data, different tree count, so different file size
     chk(P + "[28] the released artifact: trees", float(_sz28.loc["BoostMEC (released)", "trees"]), 1582, 0)
     chk(P + "[28]   guides it was fitted on", float(_sz28.loc["BoostMEC (released)", "n_train"]), 23902, 0)
-    chk(P + "[28] the refit the table times: trees", float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()), 908, 0)
+    chk(P + "[28] the refit the table times: trees", float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()), 898, 0)
     chk(P + "[28]   guides it was fitted on", float(_fit28[_fit28.model == "BoostMEC, final fit"].n_train.median()), 26853, 0)
     chk(P + "[28]   percent of the released artifact's trees",
         100 * float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()) / float(_sz28.loc["BoostMEC (released)", "trees"]), 57, 0)
     # the two fit figures in one file: the same tree count, the larger one including the ten-fold search that fixes it
-    chk(P + "[28] the quoted fit alone, s", _wall("BoostMEC, final fit"), 13.2, 1)
-    chk(P + "[28]   with the ten-fold cross-validation that fixes the tree count, s", _wall("BoostMEC, with its tree count"), 29.2, 1)
+    chk(P + "[28] the quoted fit alone, s", _wall("BoostMEC, final fit"), 13.1, 1)
+    chk(P + "[28]   with the ten-fold cross-validation that fixes the tree count, s", _wall("BoostMEC, with its tree count"), 29.3, 1)
     chk(P + "[28]   both rows carry the same tree count (1 = yes)",
         float(_fit28[_fit28.model == "BoostMEC, final fit"].trees.median()
               == _fit28[_fit28.model == "BoostMEC, with its tree count"].trees.median()), 1, 0)
     # what the column leaves out, at the per-guide rate the inference column measures at its largest batch
     _feat28 = lambda m: 26853 * _ms(m, 10000) / 1000
     chk(P + "[28] featurising the 26,853 training guides, FACER's path, s", _feat28("FACER tuned"), 2.6, 1)
-    chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 83.5, 1)
+    chk(P + "[28]   BoostMEC's path, s", _feat28("BoostMEC"), 86.1, 1)
     chk(P + "[28]   what the column leaves out, as a share of FACER's own fit", _feat28("FACER tuned") / _wall("FACER tuned"), 0.10, 2)
     chk(P + "[28] fitting from raw sequence, FACER, s", _feat28("FACER tuned") + _wall("FACER tuned"), 27.9, 1)
-    chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 112.7, 1)
+    chk(P + "[28]   BoostMEC, with its own tree count, s", _feat28("BoostMEC") + _wall("BoostMEC, with its tree count"), 115.5, 1)
     chk(P + "[28]   times apart that way", (_feat28("BoostMEC") + _wall("BoostMEC, with its tree count"))
-        / (_feat28("FACER tuned") + _wall("FACER tuned")), 4.0, 1)
+        / (_feat28("FACER tuned") + _wall("FACER tuned")), 4.1, 1)
     chk(P + "[28]   and the row as printed makes BoostMEC this many times the faster",
         _wall("FACER tuned") / _wall("BoostMEC, final fit"), 1.92, 2)
 
@@ -739,19 +746,21 @@ def run(chk) -> None:
     _cf22 = pd.read_csv(OUT / "cost_facer.csv").set_index(["model", "batch"]).per_guide_ms
     chk(P + "[D.5 entry 22] CatBoost over tuned FACER, fit (the sentence says 0.77x)",
         float(_rf22["CatBoost (cat167x)"]) / float(_rf22["FACER tuned"]), 0.77, 2)
-    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (the sentence says 0.81x since the standardisation, section 144)", 
-        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.81, 2)
+    # The Doc states no ratio here: "0.81" occurs nowhere in either tab at the read of 23 December, so the label no longer
+    # quotes a sentence. The pin stays as a relation between two stored cells, re-measured off the minted artefact (section 168).
+    chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 100 (CatBoost over tuned FACER, from the two stored cells)", 
+        float(_ri22[("CatBoost (cat167x)", 100)]) / float(_ri22[("FACER tuned", 100)]), 0.82, 2)
     chk(P + "[D.5 entry 22]   scoring a guide end to end, batch 10,000",
-        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.84, 2)
+        float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)]), 0.85, 2)
     chk(P + "[D.5 entry 22]   storage, the one ratio the sentence always got right",
         float(_sz22["CatBoost (cat167x)"]) / float(_sz22["FACER tuned"]), 0.14, 2)
     _mo22 = float(_cf22[("CatBoost (cat167x)", 10000)]) / float(_cf22[("tuned XGBoost (d099x)", 10000)])
     chk(P + "[D.5 entry 22]   model only, batch 10,000: where the sentence's old 0.06x came from", _mo22, 0.057, 3)
     chk(P + "[D.5 entry 22]   the two harnesses disagree by",
-        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.6, 1)
+        (float(_ri22[("CatBoost (cat167x)", 10000)]) / float(_ri22[("FACER tuned", 10000)])) / _mo22, 14.9, 1)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [66] Table 4, recomputed from its file on 19 December (section 143). It used to subtract Table 3's baseline (0.5461)
+    # [66] Table 4, recomputed from its file on 19 December (section 143a). It used to subtract Table 3's baseline (0.5461)
     # instead of the reach run's own (0.54663, the basis of `aligned_gain_same_folds`), which put every gain 0.00053 high and
     # made the residue at 10 kb 6.7 times what was measured. These check the table as it now stands: every cell is the file's.
     _r66 = pd.read_csv(OUT / "flank_reach_retention.csv")
@@ -767,17 +776,11 @@ def run(chk) -> None:
         chk(P + f"[66]   and the rho column is the baseline plus that gain", _b66 + _g, _rho, 4)
 
     # ------------------------------------------------------------------------------------------------------------------------------
-    # [65] The Conclusion's efficiency sentence, which was pinned nowhere until 19 December: the storage percentage below was
-    # checked against Draft 2's copy of it, but neither ratio was, and the fitting one has been wrong since Table 12's cell for
-    # the untuned model moved from 12.8 s to 12.9. All three are pinned here against the live sentence, not against a draft.
-    _f65 = pd.read_csv(OUT / "cost_repeats_fit.csv")
-    _fd65, _fh65 = _f65[_f65.model == "FACER default"].wall_seconds, _f65[_f65.model == "crisprHAL 2"].wall_seconds
-    chk(P + "[65] fitting: the sentence said 81x until 19 December and says 80x now; the ratio of medians is", float(_fh65.median() / _fd65.median()), 80.2, 1)
-    chk(P + "[65]   the ratio of means", float(_fh65.mean() / _fd65.mean()), 80.1, 1)
-    chk(P + "[65]   and Table 12's own printed cells, 1037.3 / 12.9", 1037.3 / 12.9, 80.4, 1)
-    chk(P + "[65]   81 would have needed the untuned fit at this, and the median is 12.93", float(_fh65.median() / 81), 12.81, 2)
-    chk(P + "[65]   the untuned model's ten repeats, median", float(_fd65.median()), 12.93, 2)
-    chk(P + "[65]   and their mean, so no statistic of the file gives 12.8", float(_fd65.mean()), 12.90, 2)
+    # [65] The Conclusion's efficiency sentence. Its fitting figure is NOT pinned here: the sentence moved to the shipped model
+    # on 20 December, and `report_checks_R6` pins that ratio against `cost_repeats_fit.csv`. Six pins that carried the ratio
+    # against the frozen model were retired on 22 December -- the paper does not quote that ratio, so there was nothing for
+    # them to be pinned against; see EXTENSION_LOG.md section 160 for the figures they held. The frozen model's own fit stays
+    # pinned in `paper_numbers_D`'s D.15 block.
     _e65h = pd.read_csv(OUT / "e2e_crisprhal.csv").set_index("batch").ms_per_guide
     _e65f = pd.read_csv(OUT / "e2e_facer.csv").query("model == 'original champion'").set_index("batch").ms_per_guide
     chk(P + "[65] inference: the sentence says 19x, end to end at a batch of 100 (unchanged)", float(_e65h[100] / _e65f[100]), 19.0, 1)

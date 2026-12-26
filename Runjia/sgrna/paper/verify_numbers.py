@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import traceback
 import re
 
 import numpy as np
@@ -55,6 +56,34 @@ def chk(label, got, claimed, dec):
     if not ok:
         bad.append((label, got, claimed))
     print(f"  {'ok ' if ok else 'BAD'} {label:58s} computed {got:+.5f}  report {claimed:+.{max(dec, 0)}f}")
+
+
+# How many checks each sub-audit contributes, pinned like any other number. A module that *raises* is already
+# loud: the traceback goes to stderr, the final count line never prints, and the exit code is 1. What is silent
+# is a check that never runs without raising -- an `exists()` guard that is false, an early return, a loop over
+# an empty frame. That is how 65 checks went missing when the teammates' repository stopped being checked out,
+# and the only symptom was a smaller total, which nobody notices without yesterday's copy to compare against.
+# Adding or removing a check means updating its count here in the same commit; the mismatch line below says
+# which module and by how many, so the update is a one-line edit and not a hunt.
+_SUB_EXPECTED = {"paper_marks": 388, "paper_numbers": 1591, "report_numbers": 2049, "provenance": 1}
+
+
+def _sub(name: str, call) -> None:
+    """Run one sub-audit: report it by name if it raises, and check it ran the number of checks it is recorded as running."""
+    before = n
+    try:
+        call()
+    except Exception as exc:                       # one module failing must not take the other modules' checks with it
+        traceback.print_exc()
+        print(f"\n  AUDIT MODULE FAILED  {name}: {type(exc).__name__}: {exc}")
+        print(f"        its remaining checks did not run; the count below says how many of them are missing.\n")
+        bad.append((f"audit module {name} raised {type(exc).__name__}", 1.0, 0.0))
+    ran = n - before
+    if _SUB_EXPECTED.get(name):
+        chk(f"audit: checks contributed by {name}", float(ran), float(_SUB_EXPECTED[name]), 0)
+    else:                                          # first run after a module is added: say what to record
+        print(f"  ..  audit: {name} contributed {ran} checks -- record it in _SUB_EXPECTED")
+        bad.append((f"audit: {name} has no recorded check count (it ran {ran})", float(ran), 0.0))
 
 
 def folds(df, arm):
@@ -1293,6 +1322,20 @@ def main():
     chk("interp: crisprHAL 2 refits on half the rows, test rho, highest", float(ft["crisprHAL 2"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.671, 3)
     chk("interp: FACER refits on half the rows, test rho, lowest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].min()), 0.698, 3); chk("interp: FACER refits on half the rows, test rho, highest", float(ft["FACER (shipped)"][["halfA1", "halfB1", "halfA2", "halfB2"]].max()), 0.705, 3)
 
+    print("EXTENSION_LOG.md: the section numbers are unique, ascending and without gaps")
+    # Two sessions appending to one ledger pick the same next number, and nothing noticed until four pairs had
+    # collided (143, 152, 154, 155) and every "section N" reference to them was ambiguous. The convention the file
+    # already used for the 145 collision of 19 December is a letter suffix at the position the section occupies --
+    # 144a sits between 144 and 145 -- so a second section keeps its place instead of being renumbered to the end,
+    # which would have moved every reference in the other documents and in past commit messages. These three checks
+    # are what the audit was missing: it verified the numbers inside sections and never the numbering of the sections.
+    _secs = re.findall(r"^## (\d+)([a-z]*)\.", (_sg.parent / "EXTENSION_LOG.md").read_text(), re.M)
+    _keys = [(int(_n), _x) for _n, _x in _secs]
+    chk("EXTENSION_LOG.md: section numbers used more than once", float(len(_keys) - len(set(_keys))), 0, 0)
+    chk("EXTENSION_LOG.md: sections out of ascending order", float(sum(1 for _a, _b in zip(_keys, _keys[1:]) if not _a < _b)), 0, 0)
+    _ints = {_n for _n, _ in _keys}
+    chk("EXTENSION_LOG.md: missing section numbers in the range", float(sum(1 for _i in range(min(_ints), max(_ints) + 1) if _i not in _ints)), 0, 0)
+
     print("results/: every tracked file is in the generated index, and no two are the same file")
     import hashlib, subprocess
     _tracked = [f for f in subprocess.check_output(["git", "ls-files", "results"], text=True, cwd=_sg.parent).split("\n")
@@ -1330,15 +1373,15 @@ def main():
 
     print("the marks on the paper: every number PAPER_EDITS.md states about a marked sentence, recomputed from its file")
     from . import paper_marks
-    paper_marks.run(chk)
+    _sub("paper_marks", lambda: paper_marks.run(chk))
 
     print("the paper (point form): every number in it, recomputed from its stored file")
     from . import paper_numbers
-    paper_numbers.run(chk)
+    _sub("paper_numbers", lambda: paper_numbers.run(chk))
 
     print("the report, line by line (review of 23 Nov 2026): protocol-labelled numbers recomputed from stored files")
     from . import report_numbers
-    report_numbers.run(chk)
+    _sub("report_numbers", lambda: report_numbers.run(chk))
 
     print("documents: no stale claim, and one check count")
     _docs = {f.name: f.read_text() for f in (RUNJIA / "PROGRESS_REPORT.md", RUNJIA / "EXTENSION_LOG.md")}
@@ -1357,7 +1400,7 @@ def main():
     # the numbers above are all right even when the sentence around them names the wrong model, which happened twice on
     # 10 December; `provenance` is the check for that class and it belongs to the audit, not beside it
     from . import provenance
-    provenance.check(chk)
+    _sub("provenance", lambda: provenance.check(chk))
 
     import os
     if os.environ.get("AUDIT_RAW"):
